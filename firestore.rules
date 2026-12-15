@@ -1,0 +1,220 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // 1. Global Default-Deny Safety Net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // 2. Reusable Hardened Global Primitives
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isAdmin() {
+      return isVerifiedUser() && (
+        request.auth.token.email == 'ff01611165083@gmail.com' ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    function isBoundedString(val, minLen, maxLen) {
+      return val is string && val.size() >= minLen && val.size() <= maxLen;
+    }
+
+    function isValidPortfolioConfig(data) {
+      return data.keys().hasAll([
+          'hero',
+          'about',
+          'contactInfo',
+          'services',
+          'skillCards',
+          'codingTechnologies',
+          'workPillars',
+          'projects',
+          'fiverrGigs',
+          'achievements',
+          'reviews',
+          'updatedBy',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'hero',
+          'about',
+          'contactInfo',
+          'services',
+          'skillCards',
+          'codingTechnologies',
+          'workPillars',
+          'projects',
+          'fiverrGigs',
+          'achievements',
+          'reviews',
+          'updatedBy',
+          'updatedAt'
+        ])
+        && data.hero is map
+        && data.hero.keys().hasAll([
+          'kicker',
+          'greetingPrefix',
+          'greetingName',
+          'creativeWord',
+          'roles',
+          'bio',
+          'portraitUrl',
+          'hireCta',
+          'portfolioCta',
+          'estimateCta',
+          'fiverrUrl'
+        ])
+        && data.hero.keys().hasOnly([
+          'kicker',
+          'greetingPrefix',
+          'greetingName',
+          'creativeWord',
+          'roles',
+          'bio',
+          'portraitUrl',
+          'hireCta',
+          'portfolioCta',
+          'estimateCta',
+          'fiverrUrl'
+        ])
+        && isBoundedString(data.hero.kicker, 1, 140)
+        && isBoundedString(data.hero.greetingPrefix, 1, 60)
+        && isBoundedString(data.hero.greetingName, 1, 80)
+        && isBoundedString(data.hero.creativeWord, 1, 60)
+        && data.hero.roles is list && data.hero.roles.size() >= 1 && data.hero.roles.size() <= 10 && data.hero.roles[0] is string
+        && isBoundedString(data.hero.bio, 10, 1200)
+        && isBoundedString(data.hero.portraitUrl, 1, 500)
+        && isBoundedString(data.hero.hireCta, 1, 80)
+        && isBoundedString(data.hero.portfolioCta, 1, 80)
+        && isBoundedString(data.hero.estimateCta, 1, 80)
+        && isBoundedString(data.hero.fiverrUrl, 1, 500)
+        && data.about is map
+        && data.about.keys().hasAll(['heading', 'ambitionTitle', 'paragraph1', 'paragraph2', 'yearsBadge', 'websitesBadge', 'ratingBadge', 'cvUrl'])
+        && data.about.keys().hasOnly(['heading', 'ambitionTitle', 'paragraph1', 'paragraph2', 'yearsBadge', 'websitesBadge', 'ratingBadge', 'cvUrl'])
+        && isBoundedString(data.about.heading, 1, 200)
+        && isBoundedString(data.about.ambitionTitle, 1, 160)
+        && isBoundedString(data.about.paragraph1, 1, 1500)
+        && isBoundedString(data.about.paragraph2, 0, 1500)
+        && isBoundedString(data.about.yearsBadge, 1, 60)
+        && isBoundedString(data.about.websitesBadge, 1, 60)
+        && isBoundedString(data.about.ratingBadge, 1, 60)
+        && isBoundedString(data.about.cvUrl, 1, 500)
+        && data.contactInfo is map
+        && data.contactInfo.keys().hasAll(['fullName', 'brandName', 'email', 'phoneDisplay', 'phoneHref', 'whatsappUrl', 'address', 'availabilityNote', 'socials'])
+        && data.contactInfo.keys().hasOnly(['fullName', 'brandName', 'email', 'phoneDisplay', 'phoneHref', 'whatsappUrl', 'address', 'availabilityNote', 'socials'])
+        && isBoundedString(data.contactInfo.fullName, 1, 120)
+        && isBoundedString(data.contactInfo.brandName, 1, 80)
+        && isBoundedString(data.contactInfo.email, 3, 160)
+        && isBoundedString(data.contactInfo.phoneDisplay, 3, 60)
+        && isBoundedString(data.contactInfo.phoneHref, 3, 100)
+        && isBoundedString(data.contactInfo.whatsappUrl, 3, 300)
+        && isBoundedString(data.contactInfo.address, 2, 200)
+        && isBoundedString(data.contactInfo.availabilityNote, 2, 240)
+        && data.contactInfo.socials is list && data.contactInfo.socials.size() <= 10
+        && data.services is list && data.services.size() <= 20
+        && data.skillCards is list && data.skillCards.size() <= 10
+        && data.codingTechnologies is list && data.codingTechnologies.size() <= 32
+        && data.workPillars is list && data.workPillars.size() <= 12
+        && data.projects is list && data.projects.size() <= 30
+        && data.fiverrGigs is list && data.fiverrGigs.size() <= 12
+        && data.achievements is list && data.achievements.size() <= 8
+        && data.reviews is list && data.reviews.size() <= 24
+        && isValidId(data.updatedBy)
+        && data.updatedBy == request.auth.uid
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidInquiry(data) {
+      return data.keys().hasAll(['name', 'email', 'serviceTitle', 'budget', 'message', 'status', 'createdAt'])
+        && data.keys().hasOnly(['name', 'email', 'serviceTitle', 'budget', 'message', 'status', 'createdAt', 'updatedAt'])
+        && isBoundedString(data.name, 2, 100)
+        && isBoundedString(data.email, 5, 160)
+        && data.email.matches('^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$')
+        && isBoundedString(data.serviceTitle, 2, 120)
+        && isBoundedString(data.budget, 1, 120)
+        && isBoundedString(data.message, 10, 2000)
+        && data.status in ['new', 'reviewed', 'archived']
+        && data.createdAt is timestamp;
+    }
+
+    // 3. Portfolio CMS Configuration ('main' document only)
+    match /portfolio_config/{configId} {
+      allow get: if isValidId(configId) && configId == 'main';
+      allow list: if false;
+      allow create: if isValidId(configId)
+        && configId == 'main'
+        && isAdmin()
+        && isValidPortfolioConfig(incoming())
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(configId)
+        && configId == 'main'
+        && isAdmin()
+        && isValidPortfolioConfig(incoming())
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'hero',
+          'about',
+          'contactInfo',
+          'services',
+          'skillCards',
+          'codingTechnologies',
+          'workPillars',
+          'projects',
+          'fiverrGigs',
+          'achievements',
+          'reviews',
+          'updatedBy',
+          'updatedAt'
+        ]);
+      allow delete: if isValidId(configId) && configId == 'main' && isAdmin();
+    }
+
+    // 4. Client Inquiries (Public validated submit; Admin-only read/triage/delete)
+    match /inquiries/{inquiryId} {
+      allow create: if isValidId(inquiryId)
+        && isValidInquiry(incoming())
+        && !incoming().keys().hasAny(['updatedAt'])
+        && incoming().status == 'new'
+        && incoming().createdAt == request.time;
+      allow read: if isAdmin();
+      allow delete: if isAdmin();
+      allow update: if isValidId(inquiryId)
+        && isAdmin()
+        && isValidInquiry(incoming())
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt']);
+    }
+
+    // 5. Admin RBAC Records
+    match /admins/{adminId} {
+      allow get: if isSignedIn() && isValidId(adminId) && (request.auth.uid == adminId || isAdmin());
+      allow list, write: if false;
+    }
+
+    // 6. Startup Connection Check Document
+    match /test/{docId} {
+      allow get: if docId == 'connection';
+      allow list, write: if false;
+    }
+  }
+}

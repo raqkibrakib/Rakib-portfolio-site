@@ -1,0 +1,172 @@
+{
+  "entities": {
+    "PortfolioConfig": {
+      "title": "PortfolioConfig",
+      "description": "Editable portfolio content, coding technologies, WordPress skills, services, projects, Fiverr gigs, reviews, and public contact settings.",
+      "type": "object",
+      "properties": {
+        "hero": {
+          "type": "object",
+          "description": "Hero headline, bio, portrait path, CTA text, and proof strip."
+        },
+        "about": {
+          "type": "object",
+          "description": "About section heading, biography paragraphs, metrics, and CV URL."
+        },
+        "contactInfo": {
+          "type": "object",
+          "description": "Public freelancer business contact details and social links."
+        },
+        "services": {
+          "type": "array",
+          "description": "Offered WordPress and web development services (up to 20)."
+        },
+        "skillCards": {
+          "type": "array",
+          "description": "Structured skill cards including coding technologies and WordPress expertise (up to 10)."
+        },
+        "codingTechnologies": {
+          "type": "array",
+          "description": "Interactive coding website technology stack badges and proficiency ratings (up to 32)."
+        },
+        "workPillars": {
+          "type": "array",
+          "description": "Core work experience highlights (up to 12)."
+        },
+        "projects": {
+          "type": "array",
+          "description": "Featured portfolio case studies with tech stack and outcomes (up to 30)."
+        },
+        "fiverrGigs": {
+          "type": "array",
+          "description": "Fiverr package cards with Basic, Standard, and Premium tiers (up to 12)."
+        },
+        "achievements": {
+          "type": "array",
+          "description": "Top milestone KPIs shown above testimonials (up to 8)."
+        },
+        "reviews": {
+          "type": "array",
+          "description": "Verified client testimonials and ratings (up to 24)."
+        },
+        "updatedBy": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "UID of the verified administrator who saved this configuration."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when configuration was last updated."
+        }
+      },
+      "required": [
+        "hero",
+        "about",
+        "contactInfo",
+        "services",
+        "skillCards",
+        "codingTechnologies",
+        "workPillars",
+        "projects",
+        "fiverrGigs",
+        "achievements",
+        "reviews",
+        "updatedBy",
+        "updatedAt"
+      ]
+    },
+    "ClientInquiry": {
+      "title": "ClientInquiry",
+      "description": "Project inquiry submitted by a prospective client via the portfolio contact form.",
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 100,
+          "description": "Prospective client full name."
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "minLength": 5,
+          "maxLength": 160,
+          "description": "Client reply email address (private PII, admin-only readable)."
+        },
+        "serviceTitle": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 120,
+          "description": "Requested service title."
+        },
+        "budget": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120,
+          "description": "Selected budget range or custom estimate."
+        },
+        "message": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 2000,
+          "description": "Client project brief and timeline details."
+        },
+        "status": {
+          "type": "string",
+          "enum": ["new", "reviewed", "archived"],
+          "description": "Admin triage status for the inquiry."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of latest admin status update."
+        }
+      },
+      "required": ["name", "email", "serviceTitle", "budget", "message", "status", "createdAt"]
+    },
+    "AdminUser": {
+      "title": "AdminUser",
+      "description": "Authorized portfolio administrator record.",
+      "type": "object",
+      "properties": {
+        "email": {
+          "type": "string",
+          "format": "email",
+          "minLength": 5,
+          "maxLength": 160
+        },
+        "role": {
+          "type": "string",
+          "enum": ["owner", "editor"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["email", "role", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/portfolio_config/{configId}": {
+      "schema": { "$ref": "#/entities/PortfolioConfig" },
+      "description": "Publicly readable (get-only for 'main'), admin-writable live portfolio content configuration."
+    },
+    "/inquiries/{inquiryId}": {
+      "schema": { "$ref": "#/entities/ClientInquiry" },
+      "description": "Client contact form submissions. Validated creation open to visitors; read/update/delete strictly restricted to verified admins."
+    },
+    "/admins/{adminId}": {
+      "schema": { "$ref": "#/entities/AdminUser" },
+      "description": "Admin RBAC lookup documents, readable only by self or existing admin."
+    }
+  }
+}

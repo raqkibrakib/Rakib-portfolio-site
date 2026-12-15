@@ -1,0 +1,204 @@
+import { useCallback, useEffect, useState } from 'react';
+import { AnimatePresence, MotionConfig, motion } from 'motion/react';
+import { ArrowUp } from 'lucide-react';
+import { LanguageProvider, useLanguage } from './context/LanguageContext';
+import { CmsProvider } from './context/CmsContext';
+import ErrorBoundary from './components/ErrorBoundary';
+import AdminDashboardModal from './components/AdminDashboardModal';
+import SidebarNav from './components/SidebarNav';
+import HeroSection from './components/HeroSection';
+import AboutSection from './components/AboutSection';
+import ServicesSection from './components/ServicesSection';
+import SkillsSection from './components/SkillsSection';
+import PortfolioSection from './components/PortfolioSection';
+import InteractiveFeaturesSection from './components/InteractiveFeaturesSection';
+import ClientProcessSection from './components/ClientProcessSection';
+import TestimonialsSection from './components/TestimonialsSection';
+import ContactSection from './components/ContactSection';
+import Footer from './components/Footer';
+import ProjectModal from './components/ProjectModal';
+import {
+  NAV_ITEMS,
+  PortfolioProject,
+  SectionId,
+  ServiceItem,
+} from './data/portfolioData';
+import { SelectedPackageSnapshot } from './utils/portfolioLogic';
+
+function PortfolioAppShell() {
+  const { t } = useLanguage();
+  const [activeSection, setActiveSection] = useState<SectionId>('home');
+  const [selectedProject, setSelectedProject] = useState<PortfolioProject | null>(null);
+  const [inquiryService, setInquiryService] = useState<string>('');
+  const [inquiryBudget, setInquiryBudget] = useState<string>('');
+  const [inquiryMessage, setInquiryMessage] = useState<string>('');
+  const [inquiryPackage, setInquiryPackage] = useState<SelectedPackageSnapshot | null>(null);
+  const [scrollProgress, setScrollProgress] = useState<number>(0);
+  const [showBackToTop, setShowBackToTop] = useState<boolean>(false);
+
+  const handleNavigate = useCallback((sectionId: SectionId) => {
+    setActiveSection(sectionId);
+    const el = document.getElementById(sectionId);
+    if (el) {
+      el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+  }, []);
+
+  useEffect(() => {
+    const sectionIds = NAV_ITEMS.map((item) => item.id);
+    const observer = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) {
+          if (entry.isIntersecting) {
+            setActiveSection(entry.target.id as SectionId);
+          }
+        }
+      },
+      {
+        rootMargin: '-35% 0px -55% 0px',
+        threshold: 0,
+      }
+    );
+
+    for (const id of sectionIds) {
+      const element = document.getElementById(id);
+      if (element) {
+        observer.observe(element);
+      }
+    }
+
+    return () => observer.disconnect();
+  }, []);
+
+  useEffect(() => {
+    const onScroll = () => {
+      const scrollTop = window.scrollY;
+      const docHeight = document.documentElement.scrollHeight - window.innerHeight;
+      const pct = docHeight > 0 ? Math.min(100, Math.max(0, (scrollTop / docHeight) * 100)) : 0;
+      setScrollProgress(pct);
+      setShowBackToTop(scrollTop > 520);
+    };
+    window.addEventListener('scroll', onScroll, { passive: true });
+    onScroll();
+    return () => window.removeEventListener('scroll', onScroll);
+  }, []);
+
+  const handleSelectService = (service: ServiceItem) => {
+    setInquiryService(service.title);
+    setInquiryBudget('');
+    setInquiryMessage('');
+    setInquiryPackage(null);
+    handleNavigate('contact');
+  };
+
+  const handleInquireProject = (project: PortfolioProject) => {
+    setSelectedProject(null);
+    setInquiryService(
+      project.category === 'WooCommerce'
+        ? 'WooCommerce E-commerce Websites'
+        : project.category === 'Landing Page'
+          ? 'Landing Page Design'
+          : 'Business Website Development'
+    );
+    setInquiryBudget('');
+    setInquiryMessage(`Hi Rakib, I'd like a website similar to "${project.title}".`);
+    setInquiryPackage(null);
+    handleNavigate('contact');
+  };
+
+  const handleApplyEstimate = (
+    serviceTitle: string,
+    budgetLabel: string,
+    summaryText: string,
+    packageDetails?: SelectedPackageSnapshot | null
+  ) => {
+    setInquiryService(serviceTitle);
+    setInquiryBudget(budgetLabel);
+    setInquiryMessage(summaryText);
+    setInquiryPackage(packageDetails ?? null);
+    handleNavigate('contact');
+  };
+
+  return (
+    <div className="min-h-screen bg-white text-slate-900">
+      {/* Top Reading Progress Bar (Compositor scaleX) */}
+      <div
+        aria-hidden="true"
+        className="fixed top-0 left-0 right-0 z-50 h-[2px] bg-transparent pointer-events-none"
+      >
+        <div
+          className="h-full w-full bg-[#E21B70] origin-left transition-transform duration-75"
+          style={{ transform: `scaleX(${scrollProgress / 100})` }}
+        />
+      </div>
+
+      <SidebarNav activeSection={activeSection} onNavigate={handleNavigate} />
+
+      <main className="lg:pl-[250px]">
+        <HeroSection onNavigate={handleNavigate} />
+        <AboutSection onNavigate={handleNavigate} />
+        <ServicesSection
+          onSelectService={handleSelectService}
+          onSelectPackage={handleApplyEstimate}
+        />
+        <SkillsSection />
+        <PortfolioSection
+          onOpenProject={setSelectedProject}
+          onInquireGig={handleApplyEstimate}
+        />
+        <InteractiveFeaturesSection onApplyEstimate={handleApplyEstimate} />
+        <ClientProcessSection onNavigate={handleNavigate} />
+        <TestimonialsSection />
+        <ContactSection
+          preselectedService={inquiryService}
+          preselectedBudget={inquiryBudget}
+          preselectedMessage={inquiryMessage}
+          preselectedPackage={inquiryPackage}
+          onClearPackage={() => setInquiryPackage(null)}
+        />
+        <Footer onNavigate={handleNavigate} />
+      </main>
+
+      <AnimatePresence>
+        {showBackToTop && (
+          <motion.button
+            type="button"
+            initial={{ opacity: 0, scale: 0.85, y: 12 }}
+            animate={{ opacity: 1, scale: 1, y: 0 }}
+            exit={{ opacity: 0, scale: 0.85, y: 12 }}
+            whileHover={{ y: -2, scale: 1.05 }}
+            whileTap={{ scale: 0.95 }}
+            transition={{ duration: 0.2, ease: [0.16, 1, 0.3, 1] }}
+            onClick={() => handleNavigate('home')}
+            aria-label={t.backToTop}
+            className="fixed bottom-6 right-6 z-40 inline-flex h-11 w-11 items-center justify-center rounded-full border border-[#E21B70]/60 bg-white text-[#E21B70] shadow-lg hover:bg-[#E21B70] hover:text-white transition-colors"
+          >
+            <ArrowUp className="h-5 w-5" aria-hidden="true" />
+          </motion.button>
+        )}
+      </AnimatePresence>
+
+      <ProjectModal
+        project={selectedProject}
+        onClose={() => setSelectedProject(null)}
+        onInquireProject={handleInquireProject}
+      />
+
+      <AdminDashboardModal />
+    </div>
+  );
+}
+
+export default function App() {
+  return (
+    <ErrorBoundary>
+      <MotionConfig reducedMotion="user">
+        <LanguageProvider>
+          <CmsProvider>
+            <PortfolioAppShell />
+          </CmsProvider>
+        </LanguageProvider>
+      </MotionConfig>
+    </ErrorBoundary>
+  );
+}
