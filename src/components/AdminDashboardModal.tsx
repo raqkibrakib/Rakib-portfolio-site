@@ -100,6 +100,8 @@ export default function AdminDashboardModal() {
     configured: boolean;
     provider: string;
     recipients: string[];
+    keyWarning?: string | null;
+    lastError?: string | null;
   } | null>(null);
 
   useEffect(() => {
@@ -1972,26 +1974,33 @@ export default function AdminDashboardModal() {
 
                   {emailStatus && (
                     <div
-                      className={`rounded-lg border px-4 py-3 text-xs leading-relaxed ${
-                        emailStatus.configured
+                      className={`rounded-lg border px-4 py-3 text-xs leading-relaxed space-y-1.5 ${
+                        emailStatus.configured && !emailStatus.keyWarning && !emailStatus.lastError
                           ? 'border-emerald-200 bg-emerald-50 text-emerald-900'
                           : 'border-amber-200 bg-amber-50 text-amber-900'
                       }`}
                     >
                       {emailStatus.configured ? (
-                        <p>
-                          <strong>Auto-Email Active ({emailStatus.provider.toUpperCase()}):</strong>{' '}
-                          Every client package order is emailed automatically to{' '}
-                          <strong>{emailStatus.recipients.join(', ')}</strong>.
-                        </p>
+                        <>
+                          <p>
+                            <strong>Auto-Email Provider ({emailStatus.provider.toUpperCase()}):</strong>{' '}
+                            Configured to deliver inquiries to{' '}
+                            <strong>{emailStatus.recipients.join(', ')}</strong>.
+                          </p>
+                          {(emailStatus.keyWarning || emailStatus.lastError) && (
+                            <p className="font-semibold text-rose-700">
+                              Issue detected: {emailStatus.keyWarning || emailStatus.lastError}
+                            </p>
+                          )}
+                        </>
                       ) : (
                         <p>
                           <strong>Auto-Email Pending Setup:</strong> Client inquiries are saved here,
                           and target email(s) are set to{' '}
                           <strong>{emailStatus.recipients.join(', ')}</strong>. On{' '}
                           <strong>Render Free Tier</strong> (where SMTP ports 465/587 are blocked),
-                          add <code className="font-mono font-bold">BREVO_API_KEY</code> (free 300
-                          emails/day with Gmail) or{' '}
+                          add <code className="font-mono font-bold">BREVO_API_KEY</code> (starting
+                          with <code className="font-mono font-bold">xkeysib-</code>) or{' '}
                           <code className="font-mono font-bold">RESEND_API_KEY</code> in your Render
                           Environment Variables to enable instant background email delivery.
                         </p>

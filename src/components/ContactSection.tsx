@@ -1,4 +1,4 @@
-import { FormEvent, useEffect, useState } from 'react';
+import { FormEvent, useEffect, useRef, useState } from 'react';
 import {
   Check,
   CheckCircle2,
@@ -24,6 +24,7 @@ import {
   getBriefStarterValues,
   validateContactForm,
 } from '../utils/portfolioLogic';
+import { buildGmailComposeUrl, buildOwnerEmailContent } from '../utils/emailPayload';
 import { useLanguage } from '../context/LanguageContext';
 import { InquirySubmitResult, useCms } from '../context/CmsContext';
 import { resolveDisplayValue } from '../utils/cmsLogic';
@@ -73,6 +74,8 @@ export default function ContactSection({
   const [emailCopied, setEmailCopied] = useState(false);
   const [orderCopied, setOrderCopied] = useState(false);
   const [activeBriefId, setActiveBriefId] = useState<string>('');
+  const [showServiceFields, setShowServiceFields] = useState(false);
+  const nameInputRef = useRef<HTMLInputElement | null>(null);
 
   useEffect(() => {
     if (preselectedService || preselectedBudget || preselectedMessage || preselectedPackage) {
@@ -83,9 +86,15 @@ export default function ContactSection({
         message: preselectedMessage || prev.message,
       }));
       setSelectedPackage(preselectedPackage ?? null);
+      setShowServiceFields(false);
       setSubmittedData(null);
       setSubmitResult(null);
       setSubmitError(null);
+      if (preselectedPackage) {
+        window.setTimeout(() => {
+          nameInputRef.current?.focus({ preventScroll: true });
+        }, 420);
+      }
     }
   }, [preselectedService, preselectedBudget, preselectedMessage, preselectedPackage]);
 
@@ -554,36 +563,38 @@ export default function ContactSection({
                   </div>
                 )}
 
-                {/* 1-Click Quick Brief Starters */}
-                <div className="space-y-2 pb-4 border-b border-slate-200">
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <span className="text-xs font-bold uppercase tracking-wider text-[#C4145F]">
-                      {t.contact.quickBriefLabel}
-                    </span>
-                    <span className="text-xs text-slate-500">{t.contact.quickBriefHint}</span>
+                {/* 1-Click Quick Brief Starters (only needed when no package is preselected) */}
+                {!selectedPackage && (
+                  <div className="space-y-2 pb-4 border-b border-slate-200">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <span className="text-xs font-bold uppercase tracking-wider text-[#C4145F]">
+                        {t.contact.quickBriefLabel}
+                      </span>
+                      <span className="text-xs text-slate-500">{t.contact.quickBriefHint}</span>
+                    </div>
+                    <div className="flex flex-wrap gap-2">
+                      {QUICK_BRIEF_TEMPLATES.map((tpl) => {
+                        const active = activeBriefId === tpl.id;
+                        return (
+                          <button
+                            key={tpl.id}
+                            type="button"
+                            data-testid={`quick-brief-${tpl.id}`}
+                            onClick={() => handleApplyBriefStarter(tpl.id)}
+                            aria-pressed={active}
+                            className={`rounded-md border px-3 py-1.5 text-xs font-semibold transition-colors whitespace-nowrap shrink-0 ${
+                              active
+                                ? 'border-[#E21B70] bg-[#E21B70] text-white'
+                                : 'border-slate-200 bg-white text-slate-700 hover:border-[#E21B70] hover:text-[#E21B70]'
+                            }`}
+                          >
+                            {t.contact.briefLabels[tpl.id] ?? tpl.label}
+                          </button>
+                        );
+                      })}
+                    </div>
                   </div>
-                  <div className="flex flex-wrap gap-2">
-                    {QUICK_BRIEF_TEMPLATES.map((tpl) => {
-                      const active = activeBriefId === tpl.id;
-                      return (
-                        <button
-                          key={tpl.id}
-                          type="button"
-                          data-testid={`quick-brief-${tpl.id}`}
-                          onClick={() => handleApplyBriefStarter(tpl.id)}
-                          aria-pressed={active}
-                          className={`rounded-md border px-3 py-1.5 text-xs font-semibold transition-colors whitespace-nowrap shrink-0 ${
-                            active
-                              ? 'border-[#E21B70] bg-[#E21B70] text-white'
-                              : 'border-slate-200 bg-white text-slate-700 hover:border-[#E21B70] hover:text-[#E21B70]'
-                          }`}
-                        >
-                          {t.contact.briefLabels[tpl.id] ?? tpl.label}
-                        </button>
-                      );
-                    })}
-                  </div>
-                </div>
+                )}
 
                 {submitError && (
                   <div
@@ -603,6 +614,7 @@ export default function ContactSection({
                       {t.contact.yourName}
                     </label>
                     <input
+                      ref={nameInputRef}
                       id="contact-name"
                       type="text"
                       value={values.name}
@@ -642,69 +654,86 @@ export default function ContactSection({
                   </div>
                 </div>
 
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
-                  <div>
-                    <label
-                      htmlFor="contact-service"
-                      className="block text-xs font-semibold uppercase tracking-wider text-slate-700 mb-2"
+                {selectedPackage && !showServiceFields ? (
+                  <div className="flex items-center justify-between text-xs text-slate-500">
+                    <span>
+                      {lang === 'bn'
+                        ? `সার্ভিস ও বাজেট অটো-সিলেক্টেড: ${values.service} (${values.budget})`
+                        : `Service & budget pre-filled: ${values.service} (${values.budget})`}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => setShowServiceFields(true)}
+                      className="font-semibold text-[#C4145F] hover:underline"
                     >
-                      {t.contact.serviceNeeded}
-                    </label>
-                    <select
-                      id="contact-service"
-                      value={values.service}
-                      onChange={(e) => handleChange('service', e.target.value)}
-                      aria-invalid={Boolean(errors.service)}
-                      className="w-full rounded-md border border-slate-300 bg-white px-4 py-3 text-sm text-slate-950 focus:border-[#E21B70] focus:outline-none"
-                    >
-                      {config.services.map((service) => {
-                        const defaultSvc = defaultConfig.services.find((s) => s.id === service.id);
-                        const label = resolveDisplayValue(
-                          defaultSvc?.title,
-                          t.services.items[service.id]?.title,
-                          service.title
-                        );
-                        return (
-                          <option key={service.id} value={service.title}>
-                            {label}
-                          </option>
-                        );
-                      })}
-                      {!config.services.some((s) => s.title === values.service) && values.service && (
-                        <option value={values.service}>{values.service}</option>
-                      )}
-                    </select>
-                    {errors.service && (
-                      <p className="mt-1.5 text-xs font-medium text-rose-600" role="alert">
-                        {errors.service}
-                      </p>
-                    )}
+                      {lang === 'bn' ? 'পরিবর্তন করুন' : 'Change'}
+                    </button>
                   </div>
+                ) : (
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
+                    <div>
+                      <label
+                        htmlFor="contact-service"
+                        className="block text-xs font-semibold uppercase tracking-wider text-slate-700 mb-2"
+                      >
+                        {t.contact.serviceNeeded}
+                      </label>
+                      <select
+                        id="contact-service"
+                        value={values.service}
+                        onChange={(e) => handleChange('service', e.target.value)}
+                        aria-invalid={Boolean(errors.service)}
+                        className="w-full rounded-md border border-slate-300 bg-white px-4 py-3 text-sm text-slate-950 focus:border-[#E21B70] focus:outline-none"
+                      >
+                        {config.services.map((service) => {
+                          const defaultSvc = defaultConfig.services.find((s) => s.id === service.id);
+                          const label = resolveDisplayValue(
+                            defaultSvc?.title,
+                            t.services.items[service.id]?.title,
+                            service.title
+                          );
+                          return (
+                            <option key={service.id} value={service.title}>
+                              {label}
+                            </option>
+                          );
+                        })}
+                        {!config.services.some((s) => s.title === values.service) && values.service && (
+                          <option value={values.service}>{values.service}</option>
+                        )}
+                      </select>
+                      {errors.service && (
+                        <p className="mt-1.5 text-xs font-medium text-rose-600" role="alert">
+                          {errors.service}
+                        </p>
+                      )}
+                    </div>
 
-                  <div>
-                    <label
-                      htmlFor="contact-budget"
-                      className="block text-xs font-semibold uppercase tracking-wider text-slate-700 mb-2"
-                    >
-                      {t.contact.estimatedBudget}
-                    </label>
-                    <select
-                      id="contact-budget"
-                      value={values.budget}
-                      onChange={(e) => handleChange('budget', e.target.value)}
-                      className="w-full rounded-md border border-slate-300 bg-white px-4 py-3 text-sm text-slate-950 focus:border-[#E21B70] focus:outline-none"
-                    >
-                      {t.contact.budgetOptions.map((opt) => (
-                        <option key={opt} value={opt}>
-                          {opt}
-                        </option>
-                      ))}
-                      {!t.contact.budgetOptions.includes(values.budget) && values.budget && (
-                        <option value={values.budget}>{values.budget}</option>
-                      )}
-                    </select>
+                    <div>
+                      <label
+                        htmlFor="contact-budget"
+                        className="block text-xs font-semibold uppercase tracking-wider text-slate-700 mb-2"
+                      >
+                        {t.contact.estimatedBudget}
+                      </label>
+                      <select
+                        id="contact-budget"
+                        value={values.budget}
+                        onChange={(e) => handleChange('budget', e.target.value)}
+                        className="w-full rounded-md border border-slate-300 bg-white px-4 py-3 text-sm text-slate-950 focus:border-[#E21B70] focus:outline-none"
+                      >
+                        {t.contact.budgetOptions.map((opt) => (
+                          <option key={opt} value={opt}>
+                            {opt}
+                          </option>
+                        ))}
+                        {!t.contact.budgetOptions.includes(values.budget) && values.budget && (
+                          <option value={values.budget}>{values.budget}</option>
+                        )}
+                      </select>
+                    </div>
                   </div>
-                </div>
+                )}
 
                 <div>
                   <label
@@ -715,7 +744,7 @@ export default function ContactSection({
                   </label>
                   <textarea
                     id="contact-message"
-                    rows={4}
+                    rows={selectedPackage ? 3 : 4}
                     value={values.message}
                     onChange={(e) => handleChange('message', e.target.value)}
                     placeholder={t.contact.messagePlaceholder}
@@ -729,21 +758,60 @@ export default function ContactSection({
                   )}
                 </div>
 
-                <button
-                  type="submit"
-                  disabled={submitting}
-                  aria-busy={submitting}
-                  className="inline-flex items-center justify-center gap-2 rounded-md bg-[#E21B70] px-7 py-3.5 text-sm font-bold text-white hover:bg-[#C4145F] disabled:opacity-65 transition-colors whitespace-nowrap"
-                >
-                  <span>
-                    {submitting
-                      ? lang === 'bn'
-                        ? 'পাঠানো হচ্ছে...'
-                        : 'Sending...'
-                      : t.contact.sendMessageBtn}
-                  </span>
-                  <Send className="h-4 w-4" aria-hidden="true" />
-                </button>
+                <div className="flex flex-wrap items-center gap-3">
+                  <button
+                    type="submit"
+                    disabled={submitting}
+                    aria-busy={submitting}
+                    className="inline-flex items-center justify-center gap-2 rounded-md bg-[#E21B70] px-7 py-3.5 text-sm font-bold text-white hover:bg-[#C4145F] disabled:opacity-65 transition-colors whitespace-nowrap"
+                  >
+                    <span>
+                      {submitting
+                        ? lang === 'bn'
+                          ? 'পাঠানো হচ্ছে...'
+                          : 'Sending...'
+                        : selectedPackage
+                        ? lang === 'bn'
+                          ? `এক ক্লিকে অর্ডার পাঠান (${formatUsdPrice(selectedPackage.price)})`
+                          : `Send ${selectedPackage.tierLabel} Order (${formatUsdPrice(selectedPackage.price)})`
+                        : t.contact.sendMessageBtn}
+                    </span>
+                    <Send className="h-4 w-4" aria-hidden="true" />
+                  </button>
+
+                  {selectedPackage && (
+                    <a
+                      href={(() => {
+                        const content = buildOwnerEmailContent({
+                          name: values.name.trim() || 'Interested Client',
+                          email: values.email.trim() || 'client@email.com',
+                          service: values.service,
+                          budget: values.budget,
+                          message: values.message,
+                          language: lang,
+                          packageDetails: selectedPackage,
+                        });
+                        return buildGmailComposeUrl(
+                          contactInfo.email,
+                          content.subject,
+                          content.text
+                        );
+                      })()}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      data-testid="one-click-gmail-pre-submit"
+                      className="inline-flex items-center justify-center gap-2 rounded-md border border-[#E21B70] bg-white px-5 py-3.5 text-sm font-bold text-[#C4145F] hover:bg-[#FDF2F7] transition-colors whitespace-nowrap"
+                    >
+                      <Mail className="h-4 w-4" aria-hidden="true" />
+                      <span>
+                        {lang === 'bn'
+                          ? '১-ক্লিকে Gmail দিয়ে পাঠান'
+                          : '1-Click Send via Gmail'}
+                      </span>
+                      <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
+                    </a>
+                  )}
+                </div>
               </form>
             )}
           </div>
