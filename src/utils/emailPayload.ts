@@ -334,3 +334,20 @@ export function buildMailtoFallbackUrl(
   const query = `subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(bodyText)}`;
   return `mailto:${safeTarget}?${query}`;
 }
+
+export function buildGmailComposeUrl(
+  ownerEmail: string,
+  subject: string,
+  bodyText: string
+): string {
+  const safeTarget = EMAIL_PATTERN.test(ownerEmail.trim()) ? ownerEmail.trim() : '';
+  const params = new URLSearchParams({
+    view: 'cm',
+    fs: '1',
+    to: safeTarget,
+    su: subject,
+    body: bodyText.slice(0, 1800),
+  });
+  return `https://mail.google.com/mail/?${params.toString()}`;
+}
+

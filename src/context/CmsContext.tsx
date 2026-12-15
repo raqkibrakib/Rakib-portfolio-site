@@ -54,6 +54,7 @@ export interface InquirySubmitResult {
   provider: string;
   targetEmail?: string;
   mailtoUrl?: string;
+  gmailUrl?: string;
 }
 
 interface CmsContextValue {
@@ -233,6 +234,7 @@ export function CmsProvider({ children }: { children: ReactNode }) {
       let provider = 'unconfigured';
       let targetEmail: string | undefined;
       let mailtoUrl: string | undefined;
+      let gmailUrl: string | undefined;
       let apiSucceeded = false;
 
       try {
@@ -257,6 +259,7 @@ export function CmsProvider({ children }: { children: ReactNode }) {
             provider?: string;
             recipients?: string[];
             mailtoUrl?: string;
+            gmailUrl?: string;
           };
           apiSucceeded = Boolean(json.ok);
           emailDelivered = Boolean(json.delivered);
@@ -264,6 +267,7 @@ export function CmsProvider({ children }: { children: ReactNode }) {
           provider = json.provider || 'unconfigured';
           targetEmail = json.recipients?.[0];
           mailtoUrl = json.mailtoUrl;
+          gmailUrl = json.gmailUrl;
         }
       } catch (err) {
         console.warn('Inquiry email notification endpoint unreachable:', err);
@@ -279,6 +283,7 @@ export function CmsProvider({ children }: { children: ReactNode }) {
         provider,
         targetEmail,
         mailtoUrl,
+        gmailUrl,
       };
     },
     []

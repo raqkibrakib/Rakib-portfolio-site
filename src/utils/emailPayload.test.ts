@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
+  buildGmailComposeUrl,
   buildMailtoFallbackUrl,
   buildOwnerEmailContent,
   resolveSafeOwnerRecipients,
@@ -98,4 +99,9 @@ test('resolveSafeOwnerRecipients deduplicates owner emails and respects env over
 
   const mailto = buildMailtoFallbackUrl('raqkibrony@gmail.com', 'Order Subject', 'Order Body');
   assert.ok(mailto.startsWith('mailto:raqkibrony@gmail.com?subject=Order%20Subject'));
+
+  const gmail = buildGmailComposeUrl('raqkibrony@gmail.com', 'Order Subject', 'Order Body');
+  assert.ok(gmail.startsWith('https://mail.google.com/mail/?'));
+  assert.ok(gmail.includes('to=raqkibrony%40gmail.com'));
+  assert.ok(gmail.includes('su=Order+Subject'));
 });

@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import {
   AlertCircle,
   CheckCircle2,
+  ExternalLink,
   Inbox,
   Lock,
   LogIn,
@@ -1985,14 +1986,14 @@ export default function AdminDashboardModal() {
                         </p>
                       ) : (
                         <p>
-                          <strong>Email Forwarding Pending Setup:</strong> Client inquiries are saved
-                          here, and target email(s) are set to{' '}
-                          <strong>{emailStatus.recipients.join(', ')}</strong>. To send instant
-                          background emails automatically, add{' '}
-                          <code className="font-mono font-bold">SMTP_USER</code> +{' '}
-                          <code className="font-mono font-bold">SMTP_PASS</code> (Gmail App
-                          Password) or <code className="font-mono font-bold">RESEND_API_KEY</code>{' '}
-                          in AI Studio Secrets.
+                          <strong>Auto-Email Pending Setup:</strong> Client inquiries are saved here,
+                          and target email(s) are set to{' '}
+                          <strong>{emailStatus.recipients.join(', ')}</strong>. On{' '}
+                          <strong>Render Free Tier</strong> (where SMTP ports 465/587 are blocked),
+                          add <code className="font-mono font-bold">BREVO_API_KEY</code> (free 300
+                          emails/day with Gmail) or{' '}
+                          <code className="font-mono font-bold">RESEND_API_KEY</code> in your Render
+                          Environment Variables to enable instant background email delivery.
                         </p>
                       )}
                     </div>
@@ -2030,6 +2031,17 @@ export default function AdminDashboardModal() {
                               </p>
                             </div>
                             <div className="flex items-center gap-2">
+                              <a
+                                href={`https://mail.google.com/mail/?view=cm&fs=1&to=${encodeURIComponent(
+                                  inq.email
+                                )}&su=${encodeURIComponent(`Re: ${inq.serviceTitle} (${inq.budget})`)}`}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="inline-flex items-center gap-1 rounded border border-slate-300 bg-white px-2.5 py-1 text-xs font-semibold text-slate-700 hover:border-[#E21B70] hover:text-[#E21B70]"
+                              >
+                                <ExternalLink className="h-3 w-3" aria-hidden="true" />
+                                <span>Reply Gmail</span>
+                              </a>
                               <select
                                 aria-label={`Status for ${inq.name}`}
                                 value={inq.status}

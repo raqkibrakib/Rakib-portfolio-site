@@ -71,6 +71,7 @@ export default function ContactSection({
   const [submitting, setSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [emailCopied, setEmailCopied] = useState(false);
+  const [orderCopied, setOrderCopied] = useState(false);
   const [activeBriefId, setActiveBriefId] = useState<string>('');
 
   useEffect(() => {
@@ -168,6 +169,42 @@ export default function ContactSection({
       navigator.clipboard.writeText(contactInfo.email).catch(() => {});
     }
     window.setTimeout(() => setEmailCopied(false), 2200);
+  };
+
+  const handleCopyOrderSummary = () => {
+    if (!submittedData) return;
+    const summaryLines = [
+      `To: ${submitResult?.targetEmail || contactInfo.email}`,
+      `Client: ${submittedData.name} (${submittedData.email})`,
+      `Service: ${submittedData.service}`,
+      `Budget: ${submittedData.budget}`,
+      ...(selectedPackage
+        ? [
+            `Package: ${selectedPackage.tierLabel} — ${selectedPackage.gigTitle} ($${selectedPackage.price}, ${selectedPackage.deliveryDays}d, ${selectedPackage.revisions})`,
+            `Included: ${selectedPackage.included.join(', ')}`,
+          ]
+        : []),
+      `Details: ${submittedData.message}`,
+    ].join('\n');
+
+    setOrderCopied(true);
+    try {
+      const textarea = document.createElement('textarea');
+      textarea.value = summaryLines;
+      textarea.setAttribute('readonly', '');
+      textarea.style.position = 'fixed';
+      textarea.style.opacity = '0';
+      document.body.appendChild(textarea);
+      textarea.select();
+      document.execCommand('copy');
+      document.body.removeChild(textarea);
+    } catch {
+      // Ignore fallback errors
+    }
+    if (typeof navigator !== 'undefined' && navigator.clipboard?.writeText) {
+      navigator.clipboard.writeText(summaryLines).catch(() => {});
+    }
+    window.setTimeout(() => setOrderCopied(false), 2200);
   };
 
   const handleApplyBriefStarter = (templateId: string) => {
@@ -368,24 +405,59 @@ export default function ContactSection({
                       : `Complete package details have been automatically emailed to ${submitResult.targetEmail || contactInfo.email}.`}
                   </div>
                 ) : (
-                  submitResult?.mailtoUrl && (
-                    <div className="rounded-lg border border-slate-200 bg-white p-4 space-y-2.5">
-                      <p className="text-xs text-slate-600">
+                  (submitResult?.gmailUrl || submitResult?.mailtoUrl) && (
+                    <div className="rounded-lg border border-slate-200 bg-white p-4 space-y-3">
+                      <p className="text-xs text-slate-600 leading-relaxed">
                         {lang === 'bn'
-                          ? 'আপনার প্যাকেজ অনুরোধ রাকিবের ড্যাশবোর্ডে সংরক্ষিত হয়েছে। চাইলে এক ক্লিকে সরাসরি আপনার ইমেইল অ্যাপ থেকেও কপি পাঠাতে পারেন:'
-                          : 'Your full package selection has been saved to Rakib’s inbox. You can also send a direct email copy right now:'}
+                          ? 'আপনার প্যাকেজ অনুরোধ রাকিবের ড্যাশবোর্ডে সংরক্ষিত হয়েছে। সরাসরি ইমেইলে পাঠাতে নিচের Gmail বা ইমেইল অ্যাপ বাটনে ক্লিক করুন:'
+                          : 'Your full package selection has been saved to Rakib’s inbox. Send a direct email copy right now via Gmail or your email app:'}
                       </p>
-                      <a
-                        href={submitResult.mailtoUrl}
-                        className="inline-flex items-center gap-2 rounded-md border border-[#E21B70] bg-[#FDF2F7] px-4 py-2 text-xs font-bold text-[#C4145F] hover:bg-[#E21B70] hover:text-white transition-colors"
-                      >
-                        <Mail className="h-3.5 w-3.5" aria-hidden="true" />
-                        <span>
-                          {lang === 'bn'
-                            ? 'ইমেইল অ্যাপে প্যাকেজ তথ্য পাঠান'
-                            : 'Send Package Details via Email App'}
-                        </span>
-                      </a>
+                      <div className="flex flex-wrap items-center gap-2.5">
+                        {submitResult?.gmailUrl && (
+                          <a
+                            href={submitResult.gmailUrl}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            data-testid="send-via-gmail-btn"
+                            className="inline-flex items-center gap-2 rounded-md border border-[#E21B70] bg-[#FDF2F7] px-4 py-2 text-xs font-bold text-[#C4145F] hover:bg-[#E21B70] hover:text-white transition-colors"
+                          >
+                            <Mail className="h-3.5 w-3.5" aria-hidden="true" />
+                            <span>
+                              {lang === 'bn' ? 'Gmail-এ পাঠান' : 'Send via Gmail'}
+                            </span>
+                            <ExternalLink className="h-3 w-3" aria-hidden="true" />
+                          </a>
+                        )}
+                        {submitResult?.mailtoUrl && (
+                          <a
+                            href={submitResult.mailtoUrl}
+                            target="_top"
+                            className="inline-flex items-center gap-1.5 rounded-md border border-slate-300 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 hover:border-[#E21B70] hover:text-[#E21B70] transition-colors"
+                          >
+                            <Mail className="h-3.5 w-3.5" aria-hidden="true" />
+                            <span>{lang === 'bn' ? 'ইমেইল অ্যাপ' : 'Email App'}</span>
+                          </a>
+                        )}
+                        <button
+                          type="button"
+                          onClick={handleCopyOrderSummary}
+                          className="inline-flex items-center gap-1.5 rounded-md border border-slate-300 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 hover:border-[#E21B70] hover:text-[#E21B70] transition-colors"
+                        >
+                          {orderCopied ? (
+                            <>
+                              <Check className="h-3.5 w-3.5 text-[#C4145F]" aria-hidden="true" />
+                              <span className="text-[#C4145F]">
+                                {lang === 'bn' ? 'কপি হয়েছে' : 'Copied'}
+                              </span>
+                            </>
+                          ) : (
+                            <>
+                              <Copy className="h-3.5 w-3.5" aria-hidden="true" />
+                              <span>{lang === 'bn' ? 'তথ্য কপি করুন' : 'Copy Details'}</span>
+                            </>
+                          )}
+                        </button>
+                      </div>
                     </div>
                   )
                 )}

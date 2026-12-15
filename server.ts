@@ -4,6 +4,7 @@ import path from 'node:path';
 import express from 'express';
 import nodemailer from 'nodemailer';
 import {
+  buildGmailComposeUrl,
   buildMailtoFallbackUrl,
   buildOwnerEmailContent,
   resolveSafeOwnerRecipients,
@@ -40,7 +41,10 @@ function isRateLimited(ip: string): boolean {
   return false;
 }
 
-function getEmailProviderMode(): 'resend' | 'smtp' | 'unconfigured' {
+function getEmailProviderMode(): 'brevo' | 'resend' | 'smtp' | 'unconfigured' {
+  if (process.env.BREVO_API_KEY && process.env.BREVO_API_KEY.trim().length > 0) {
+    return 'brevo';
+  }
   if (process.env.RESEND_API_KEY && process.env.RESEND_API_KEY.trim().length > 0) {
     return 'resend';
   }
@@ -127,6 +131,41 @@ async function sendViaResend(params: {
   }
 }
 
+async function sendViaBrevo(params: {
+  to: string[];
+  replyTo: string;
+  replyToName: string;
+  subject: string;
+  text: string;
+  html: string;
+}): Promise<void> {
+  const apiKey = process.env.BREVO_API_KEY!.trim();
+  const senderEmail =
+    process.env.EMAIL_FROM?.trim() || params.to[0] || 'raqkibrony@gmail.com';
+
+  const response = await fetch('https://api.brevo.com/v3/smtp/email', {
+    method: 'POST',
+    headers: {
+      'api-key': apiKey,
+      'Content-Type': 'application/json',
+      Accept: 'application/json',
+    },
+    body: JSON.stringify({
+      sender: { name: 'RHportfolio Orders', email: senderEmail },
+      to: params.to.map((email) => ({ email })),
+      replyTo: { email: params.replyTo, name: params.replyToName },
+      subject: params.subject,
+      textContent: params.text,
+      htmlContent: params.html,
+    }),
+  });
+
+  if (!response.ok) {
+    const errText = await response.text().catch(() => 'Unknown Brevo error');
+    throw new Error(`Brevo API error (${response.status}): ${errText}`);
+  }
+}
+
 async function sendViaSmtp(params: {
   to: string[];
   replyTo: string;
@@ -147,6 +186,9 @@ async function sendViaSmtp(params: {
     host,
     port,
     secure: port === 465,
+    connectionTimeout: 8000,
+    greetingTimeout: 8000,
+    socketTimeout: 10000,
     auth: { user, pass },
   });
 
@@ -219,6 +261,11 @@ async function createApp() {
       emailContent.subject,
       emailContent.text
     );
+    const gmailUrl = buildGmailComposeUrl(
+      primaryRecipient,
+      emailContent.subject,
+      emailContent.text
+    );
 
     const provider = getEmailProviderMode();
     if (provider === 'unconfigured') {
@@ -229,12 +276,22 @@ async function createApp() {
         provider,
         recipients,
         mailtoUrl,
+        gmailUrl,
       });
       return;
     }
 
     try {
-      if (provider === 'resend') {
+      if (provider === 'brevo') {
+        await sendViaBrevo({
+          to: recipients,
+          replyTo: payload.email,
+          replyToName: payload.name,
+          subject: emailContent.subject,
+          text: emailContent.text,
+          html: emailContent.html,
+        });
+      } else if (provider === 'resend') {
         await sendViaResend({
           to: recipients,
           replyTo: payload.email,
@@ -268,6 +325,7 @@ async function createApp() {
         provider,
         recipients,
         mailtoUrl,
+        gmailUrl,
         error: 'Email service returned an error; inquiry saved in Firestore inbox.',
       });
     }
