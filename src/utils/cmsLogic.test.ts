@@ -12,6 +12,7 @@ import {
   resolveDisplayValue,
   sanitizeCmsConfigForSave,
   upsertArrayItem,
+  validateSupabaseAdminEmailInput,
 } from './cmsLogic';
 
 test('getDefaultCmsConfig includes coding technologies and coding skill card', () => {
@@ -41,6 +42,19 @@ test('isAuthorizedAdminEmail requires exact owner email AND verified flag', () =
   assert.equal(isAuthorizedAdminEmail(OWNER_ADMIN_EMAIL, false), false);
   assert.equal(isAuthorizedAdminEmail('other@gmail.com', true), false);
   assert.equal(isAuthorizedAdminEmail(null, true), false);
+});
+
+test('validateSupabaseAdminEmailInput authorizes only owner email and normalizes case', () => {
+  const valid = validateSupabaseAdminEmailInput(`  ${OWNER_ADMIN_EMAIL.toUpperCase()} `);
+  assert.equal(valid.valid, true);
+  assert.equal(valid.cleanEmail, OWNER_ADMIN_EMAIL);
+
+  const wrongEmail = validateSupabaseAdminEmailInput('someone@example.com');
+  assert.equal(wrongEmail.valid, false);
+  assert.ok(wrongEmail.error?.includes(OWNER_ADMIN_EMAIL));
+
+  const badFormat = validateSupabaseAdminEmailInput('not-an-email');
+  assert.equal(badFormat.valid, false);
 });
 
 test('isSafeUrl blocks javascript and data URIs while allowing https and relative paths', () => {

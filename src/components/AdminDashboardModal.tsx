@@ -75,9 +75,13 @@ export default function AdminDashboardModal() {
     saving,
     lastSavedAt,
     authError,
+    authNotice,
+    otpSent,
     signingIn,
     signInAsAdmin,
     signInWithPassword,
+    sendSupabaseEmailOtp,
+    verifySupabaseEmailOtp,
     signOutAdmin,
     saveCmsConfig,
     resetCmsDefaults,
@@ -88,7 +92,9 @@ export default function AdminDashboardModal() {
     deleteInquiry,
   } = useCms();
 
+  const [supabaseLoginMethod, setSupabaseLoginMethod] = useState<'otp' | 'password'>('otp');
   const [adminEmail, setAdminEmail] = useState(OWNER_ADMIN_EMAIL);
+  const [adminOtpCode, setAdminOtpCode] = useState('');
   const [adminPassword, setAdminPassword] = useState('');
   const [activeTab, setActiveTab] = useState<AdminTab>('hero');
   const [draft, setDraft] = useState<PortfolioCmsConfig>(config);
@@ -366,57 +372,171 @@ export default function AdminDashboardModal() {
               </p>
             )}
 
+            {authNotice && (
+              <p className="w-full rounded-md border border-emerald-200 bg-emerald-50 px-3.5 py-2.5 text-xs font-medium text-emerald-800">
+                {authNotice}
+              </p>
+            )}
+
             {backendMode === 'supabase' ? (
-              <form
-                onSubmit={(e) => {
-                  e.preventDefault();
-                  void signInWithPassword(adminEmail, adminPassword);
-                }}
-                className="w-full space-y-3.5 text-left"
-              >
-                <div>
-                  <label
-                    htmlFor="admin-login-email"
-                    className="block text-xs font-bold text-slate-700 mb-1"
-                  >
-                    Owner Email
-                  </label>
-                  <input
-                    id="admin-login-email"
-                    type="email"
-                    required
-                    value={adminEmail}
-                    onChange={(e) => setAdminEmail(e.target.value)}
-                    placeholder={OWNER_ADMIN_EMAIL}
-                    className="w-full rounded-md border border-slate-300 px-3.5 py-2.5 text-sm text-slate-900 focus:border-[#E21B70] focus:outline-hidden"
-                  />
-                </div>
-                <div>
-                  <label
-                    htmlFor="admin-login-password"
-                    className="block text-xs font-bold text-slate-700 mb-1"
-                  >
-                    Password
-                  </label>
-                  <input
-                    id="admin-login-password"
-                    type="password"
-                    required
-                    value={adminPassword}
-                    onChange={(e) => setAdminPassword(e.target.value)}
-                    placeholder="Enter your Supabase admin password"
-                    className="w-full rounded-md border border-slate-300 px-3.5 py-2.5 text-sm text-slate-900 focus:border-[#E21B70] focus:outline-hidden"
-                  />
-                </div>
-                <button
-                  type="submit"
-                  data-testid="admin-supabase-signin-btn"
-                  disabled={signingIn}
-                  className="w-full inline-flex items-center justify-center gap-2 rounded-md bg-[#E21B70] px-6 py-3 text-sm font-bold text-white hover:bg-[#C4145F] disabled:opacity-60 transition-colors shadow-sm whitespace-nowrap"
+              <div className="w-full space-y-4 text-left">
+                <div
+                  role="tablist"
+                  aria-label="Supabase admin sign-in method"
+                  className="grid grid-cols-2 gap-1.5 rounded-lg border border-slate-200 bg-slate-100 p-1"
                 >
-                  <LogIn className="h-4 w-4" aria-hidden="true" />
-                  <span>{signingIn ? 'Signing in...' : 'Sign In with Email & Password'}</span>
-                </button>
+                  <button
+                    type="button"
+                    role="tab"
+                    aria-selected={supabaseLoginMethod === 'otp'}
+                    onClick={() => setSupabaseLoginMethod('otp')}
+                    className={`rounded-md px-3 py-2 text-xs font-bold transition-colors ${
+                      supabaseLoginMethod === 'otp'
+                        ? 'bg-white text-[#C4145F] shadow-xs'
+                        : 'text-slate-600 hover:text-slate-900'
+                    }`}
+                  >
+                    Email Code / Link
+                  </button>
+                  <button
+                    type="button"
+                    role="tab"
+                    aria-selected={supabaseLoginMethod === 'password'}
+                    onClick={() => setSupabaseLoginMethod('password')}
+                    className={`rounded-md px-3 py-2 text-xs font-bold transition-colors ${
+                      supabaseLoginMethod === 'password'
+                        ? 'bg-white text-[#C4145F] shadow-xs'
+                        : 'text-slate-600 hover:text-slate-900'
+                    }`}
+                  >
+                    Email &amp; Password
+                  </button>
+                </div>
+
+                {supabaseLoginMethod === 'otp' ? (
+                  <form
+                    onSubmit={(e) => {
+                      e.preventDefault();
+                      if (otpSent && adminOtpCode.trim().length > 0) {
+                        void verifySupabaseEmailOtp(adminEmail, adminOtpCode);
+                      } else {
+                        void sendSupabaseEmailOtp(adminEmail);
+                      }
+                    }}
+                    className="space-y-3.5"
+                  >
+                    <div>
+                      <label
+                        htmlFor="admin-otp-email"
+                        className="block text-xs font-bold text-slate-700 mb-1"
+                      >
+                        Authorized Owner Email
+                      </label>
+                      <input
+                        id="admin-otp-email"
+                        type="email"
+                        required
+                        value={adminEmail}
+                        onChange={(e) => setAdminEmail(e.target.value)}
+                        placeholder={OWNER_ADMIN_EMAIL}
+                        className="w-full rounded-md border border-slate-300 px-3.5 py-2.5 text-sm text-slate-900 focus:border-[#E21B70] focus:outline-hidden"
+                      />
+                    </div>
+
+                    {otpSent && (
+                      <div>
+                        <label
+                          htmlFor="admin-otp-code"
+                          className="block text-xs font-bold text-slate-700 mb-1"
+                        >
+                          6-Digit Email Code (or click Magic Link in Gmail)
+                        </label>
+                        <input
+                          id="admin-otp-code"
+                          type="text"
+                          inputMode="numeric"
+                          value={adminOtpCode}
+                          onChange={(e) => setAdminOtpCode(e.target.value)}
+                          placeholder="e.g. 123456"
+                          className="w-full rounded-md border border-slate-300 px-3.5 py-2.5 text-sm font-mono tracking-widest text-slate-900 focus:border-[#E21B70] focus:outline-hidden"
+                        />
+                      </div>
+                    )}
+
+                    <div className="flex flex-wrap gap-2">
+                      <button
+                        type="submit"
+                        data-testid="admin-supabase-otp-btn"
+                        disabled={signingIn}
+                        className="flex-1 inline-flex items-center justify-center gap-2 rounded-md bg-[#E21B70] px-5 py-3 text-sm font-bold text-white hover:bg-[#C4145F] disabled:opacity-60 transition-colors shadow-sm whitespace-nowrap"
+                      >
+                        <LogIn className="h-4 w-4" aria-hidden="true" />
+                        <span>
+                          {signingIn
+                            ? 'Sending...'
+                            : otpSent && adminOtpCode.trim().length > 0
+                              ? 'Verify Code & Sign In'
+                              : otpSent
+                                ? 'Resend Email Link / Code'
+                                : 'Send Email Login Link / Code'}
+                        </span>
+                      </button>
+                    </div>
+                  </form>
+                ) : (
+                  <form
+                    onSubmit={(e) => {
+                      e.preventDefault();
+                      void signInWithPassword(adminEmail, adminPassword);
+                    }}
+                    className="space-y-3.5"
+                  >
+                    <div>
+                      <label
+                        htmlFor="admin-login-email"
+                        className="block text-xs font-bold text-slate-700 mb-1"
+                      >
+                        Owner Email
+                      </label>
+                      <input
+                        id="admin-login-email"
+                        type="email"
+                        required
+                        value={adminEmail}
+                        onChange={(e) => setAdminEmail(e.target.value)}
+                        placeholder={OWNER_ADMIN_EMAIL}
+                        className="w-full rounded-md border border-slate-300 px-3.5 py-2.5 text-sm text-slate-900 focus:border-[#E21B70] focus:outline-hidden"
+                      />
+                    </div>
+                    <div>
+                      <label
+                        htmlFor="admin-login-password"
+                        className="block text-xs font-bold text-slate-700 mb-1"
+                      >
+                        Password
+                      </label>
+                      <input
+                        id="admin-login-password"
+                        type="password"
+                        required
+                        value={adminPassword}
+                        onChange={(e) => setAdminPassword(e.target.value)}
+                        placeholder="Enter your Supabase admin password"
+                        className="w-full rounded-md border border-slate-300 px-3.5 py-2.5 text-sm text-slate-900 focus:border-[#E21B70] focus:outline-hidden"
+                      />
+                    </div>
+                    <button
+                      type="submit"
+                      data-testid="admin-supabase-signin-btn"
+                      disabled={signingIn}
+                      className="w-full inline-flex items-center justify-center gap-2 rounded-md bg-[#E21B70] px-6 py-3 text-sm font-bold text-white hover:bg-[#C4145F] disabled:opacity-60 transition-colors shadow-sm whitespace-nowrap"
+                    >
+                      <LogIn className="h-4 w-4" aria-hidden="true" />
+                      <span>{signingIn ? 'Signing in...' : 'Sign In with Email & Password'}</span>
+                    </button>
+                  </form>
+                )}
+
                 <div className="pt-1 text-center">
                   <button
                     type="button"
@@ -427,18 +547,27 @@ export default function AdminDashboardModal() {
                     <span>Or continue with Google (OAuth)</span>
                   </button>
                 </div>
-              </form>
+              </div>
             ) : (
-              <button
-                type="button"
-                data-testid="admin-google-signin-btn"
-                disabled={signingIn}
-                onClick={() => void signInAsAdmin()}
-                className="inline-flex items-center justify-center gap-2 rounded-md bg-[#E21B70] px-6 py-3 text-sm font-bold text-white hover:bg-[#C4145F] disabled:opacity-60 transition-colors shadow-sm whitespace-nowrap shrink-0"
-              >
-                <LogIn className="h-4 w-4" aria-hidden="true" />
-                <span>{signingIn ? 'Opening Google...' : 'Sign in with Google'}</span>
-              </button>
+              <div className="w-full space-y-4 flex flex-col items-center">
+                <button
+                  type="button"
+                  data-testid="admin-google-signin-btn"
+                  disabled={signingIn}
+                  onClick={() => void signInAsAdmin()}
+                  className="inline-flex items-center justify-center gap-2 rounded-md bg-[#E21B70] px-6 py-3 text-sm font-bold text-white hover:bg-[#C4145F] disabled:opacity-60 transition-colors shadow-sm whitespace-nowrap shrink-0"
+                >
+                  <LogIn className="h-4 w-4" aria-hidden="true" />
+                  <span>{signingIn ? 'Opening Google...' : 'Sign in with Google'}</span>
+                </button>
+                <p className="w-full rounded-md border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-xs text-slate-600 leading-relaxed">
+                  Using Firebase Auth right now. To switch to{' '}
+                  <strong className="text-slate-900">Supabase Email Authorization Sign-In</strong> on
+                  Vercel, set <code className="font-mono font-semibold">VITE_SUPABASE_URL</code>{' '}
+                  and <code className="font-mono font-semibold">VITE_SUPABASE_ANON_KEY</code> in
+                  Vercel Environment Variables and redeploy.
+                </p>
+              </div>
             )}
           </div>
         ) : !isAdmin ? (

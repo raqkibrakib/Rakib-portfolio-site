@@ -140,6 +140,25 @@ export function isAuthorizedAdminEmail(
   return email.trim().toLowerCase() === OWNER_ADMIN_EMAIL.toLowerCase();
 }
 
+export function validateSupabaseAdminEmailInput(email: string): {
+  valid: boolean;
+  cleanEmail: string;
+  error?: string;
+} {
+  const cleanEmail = email.trim().toLowerCase();
+  if (!cleanEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(cleanEmail)) {
+    return { valid: false, cleanEmail, error: 'Please enter a valid email address.' };
+  }
+  if (cleanEmail !== OWNER_ADMIN_EMAIL.toLowerCase()) {
+    return {
+      valid: false,
+      cleanEmail,
+      error: `Only the authorized owner email (${OWNER_ADMIN_EMAIL}) can sign in to the CMS Studio.`,
+    };
+  }
+  return { valid: true, cleanEmail };
+}
+
 export function getDefaultCmsConfig(): PortfolioCmsConfig {
   const en = TRANSLATIONS.en;
   return {

@@ -51,6 +51,7 @@ import {
   isAuthorizedAdminEmail,
   mergeWithDefaultCmsConfig,
   sanitizeCmsConfigForSave,
+  validateSupabaseAdminEmailInput,
 } from '../utils/cmsLogic';
 import { ContactFormValues, SelectedPackageSnapshot } from '../utils/portfolioLogic';
 
@@ -89,9 +90,13 @@ interface CmsContextValue {
   saving: boolean;
   lastSavedAt: string | null;
   authError: string | null;
+  authNotice: string | null;
+  otpSent: boolean;
   signingIn: boolean;
   signInAsAdmin: () => Promise<void>;
   signInWithPassword: (email: string, password: string) => Promise<void>;
+  sendSupabaseEmailOtp: (email: string) => Promise<void>;
+  verifySupabaseEmailOtp: (email: string, token: string) => Promise<void>;
   signOutAdmin: () => Promise<void>;
   saveCmsConfig: (nextConfig: PortfolioCmsConfig) => Promise<void>;
   resetCmsDefaults: () => Promise<void>;
@@ -121,6 +126,8 @@ export function CmsProvider({ children }: { children: ReactNode }) {
   const [saving, setSaving] = useState(false);
   const [lastSavedAt, setLastSavedAt] = useState<string | null>(null);
   const [authError, setAuthError] = useState<string | null>(null);
+  const [authNotice, setAuthNotice] = useState<string | null>(null);
+  const [otpSent, setOtpSent] = useState(false);
   const [signingIn, setSigningIn] = useState(false);
   const [inquiries, setInquiries] = useState<ClientInquiryRecord[]>([]);
   const [loadingInquiries, setLoadingInquiries] = useState(false);
@@ -252,8 +259,21 @@ export function CmsProvider({ children }: { children: ReactNode }) {
 
       const {
         data: { subscription },
-      } = supabase.auth.onAuthStateChange((_event, session) => {
+      } = supabase.auth.onAuthStateChange((event, session) => {
         applySupabaseUser(session?.user ?? null);
+        if (event === 'SIGNED_IN' && session?.user) {
+          setOtpSent(false);
+          setAuthNotice(null);
+          setAuthError(null);
+          if (
+            typeof window !== 'undefined' &&
+            (window.location.hash.includes('access_token=') ||
+              window.location.search.includes('code='))
+          ) {
+            setAdminOpen(true);
+            window.history.replaceState(null, '', window.location.pathname);
+          }
+        }
       });
 
       return () => {
@@ -324,19 +344,24 @@ export function CmsProvider({ children }: { children: ReactNode }) {
   const signInWithPassword = useCallback(
     async (email: string, password: string) => {
       if (signingIn) return;
-      const cleanEmail = email.trim();
-      if (!cleanEmail || !password) {
-        setAuthError('Please enter both your admin email and password.');
+      const check = validateSupabaseAdminEmailInput(email);
+      if (!check.valid) {
+        setAuthError(check.error || 'Authorized owner email is required.');
+        return;
+      }
+      if (!password) {
+        setAuthError('Please enter your admin password.');
         return;
       }
       setAuthError(null);
+      setAuthNotice(null);
       setSigningIn(true);
       try {
         if (backendMode === 'supabase') {
           const supabase = getSupabaseClient();
           if (!supabase) throw new Error('Supabase client is not configured.');
           const { error } = await supabase.auth.signInWithPassword({
-            email: cleanEmail,
+            email: check.cleanEmail,
             password,
           });
           if (error) throw error;
@@ -352,8 +377,86 @@ export function CmsProvider({ children }: { children: ReactNode }) {
     [backendMode, formatAuthError, signingIn]
   );
 
+  const sendSupabaseEmailOtp = useCallback(
+    async (email: string) => {
+      if (signingIn) return;
+      const check = validateSupabaseAdminEmailInput(email);
+      if (!check.valid) {
+        setAuthError(check.error || 'Authorized owner email is required.');
+        return;
+      }
+      setAuthError(null);
+      setAuthNotice(null);
+      setSigningIn(true);
+      try {
+        if (backendMode !== 'supabase') {
+          throw new Error('Email verification sign-in is active when Supabase is configured.');
+        }
+        const supabase = getSupabaseClient();
+        if (!supabase) throw new Error('Supabase client is not configured.');
+        const { error } = await supabase.auth.signInWithOtp({
+          email: check.cleanEmail,
+          options: {
+            shouldCreateUser: true,
+            emailRedirectTo: window.location.origin,
+          },
+        });
+        if (error) throw error;
+        setOtpSent(true);
+        setAuthNotice(
+          `Verification link & code sent to ${check.cleanEmail}. Click the link in your email or enter the 6-digit code below.`
+        );
+      } catch (err) {
+        setAuthError(formatAuthError(err));
+      } finally {
+        setSigningIn(false);
+      }
+    },
+    [backendMode, formatAuthError, signingIn]
+  );
+
+  const verifySupabaseEmailOtp = useCallback(
+    async (email: string, token: string) => {
+      if (signingIn) return;
+      const check = validateSupabaseAdminEmailInput(email);
+      if (!check.valid) {
+        setAuthError(check.error || 'Authorized owner email is required.');
+        return;
+      }
+      const cleanToken = token.trim();
+      if (!cleanToken) {
+        setAuthError('Please enter the verification code from your email.');
+        return;
+      }
+      setAuthError(null);
+      setSigningIn(true);
+      try {
+        if (backendMode !== 'supabase') {
+          throw new Error('Email OTP verification is only used when Supabase is configured.');
+        }
+        const supabase = getSupabaseClient();
+        if (!supabase) throw new Error('Supabase client is not configured.');
+        const { error } = await supabase.auth.verifyOtp({
+          email: check.cleanEmail,
+          token: cleanToken,
+          type: 'email',
+        });
+        if (error) throw error;
+        setOtpSent(false);
+        setAuthNotice(null);
+      } catch (err) {
+        setAuthError(formatAuthError(err));
+      } finally {
+        setSigningIn(false);
+      }
+    },
+    [backendMode, formatAuthError, signingIn]
+  );
+
   const signOutAdmin = useCallback(async () => {
     setAuthError(null);
+    setAuthNotice(null);
+    setOtpSent(false);
     if (backendMode === 'supabase') {
       const supabase = getSupabaseClient();
       if (supabase) await supabase.auth.signOut();
@@ -671,9 +774,13 @@ export function CmsProvider({ children }: { children: ReactNode }) {
         saving,
         lastSavedAt,
         authError,
+        authNotice,
+        otpSent,
         signingIn,
         signInAsAdmin,
         signInWithPassword,
+        sendSupabaseEmailOtp,
+        verifySupabaseEmailOtp,
         signOutAdmin,
         saveCmsConfig,
         resetCmsDefaults,
