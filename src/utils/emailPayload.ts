@@ -14,9 +14,12 @@ export interface SelectedPackageSnapshot {
   fiverrUrl: string;
 }
 
+export const PRIMARY_ORDER_EMAIL = 'raqkibrony@gmail.com';
+
 export interface InquiryNotifyRequest {
   name: string;
   email: string;
+  phone?: string;
   service: string;
   budget: string;
   message: string;
@@ -104,6 +107,7 @@ export function validateNotifyPayload(rawBody: unknown): ValidatedNotifyResult {
   const body = rawBody as Record<string, unknown>;
   const name = cleanBoundedString(body.name, 100);
   const email = cleanBoundedString(body.email, 160);
+  const phone = cleanBoundedString(body.phone, 40);
   const service = cleanBoundedString(body.service, 140);
   const budget = cleanBoundedString(body.budget, 120);
   const message = cleanBoundedString(body.message, 2000);
@@ -129,6 +133,7 @@ export function validateNotifyPayload(rawBody: unknown): ValidatedNotifyResult {
     data: {
       name,
       email,
+      ...(phone ? { phone } : {}),
       service,
       budget: budget || 'Not specified',
       message,
@@ -153,14 +158,14 @@ export function resolveSafeOwnerRecipients(
       }
     }
   } else {
-    if (cmsEmail && EMAIL_PATTERN.test(cmsEmail.trim())) {
-      candidates.push(cmsEmail.trim());
-    }
     for (const fallback of defaultOwnerEmails) {
       const trimmed = fallback.trim();
       if (EMAIL_PATTERN.test(trimmed)) {
         candidates.push(trimmed);
       }
+    }
+    if (cmsEmail && EMAIL_PATTERN.test(cmsEmail.trim())) {
+      candidates.push(cmsEmail.trim());
     }
   }
 
@@ -183,7 +188,7 @@ export function buildOwnerEmailContent(
   const pkg = payload.packageDetails;
 
   const subject = pkg
-    ? `[RHportfolio] ${pkg.tierLabel} Package Order ($${pkg.price}) — ${pkg.gigTitle}`
+    ? `[RHportfolio Order] ${pkg.tierLabel} Package ($${pkg.price}) — ${pkg.gigTitle}`
     : `[RHportfolio] New Project Inquiry: ${payload.service} (${payload.budget})`;
 
   const deliverablesLines =
@@ -211,13 +216,14 @@ export function buildOwnerEmailContent(
     : '';
 
   const text = [
-    'NEW CLIENT ORDER / INQUIRY — RHPORTFOLIO',
+    pkg ? 'DIRECT PACKAGE ORDER — RHPORTFOLIO' : 'NEW CLIENT ORDER / INQUIRY — RHPORTFOLIO',
     '========================================',
     '',
     'CLIENT INFORMATION',
     '------------------',
     `Client Name      : ${payload.name}`,
     `Client Email     : ${payload.email}`,
+    ...(payload.phone ? [`Client Phone/WA  : ${payload.phone}`] : []),
     `Service Needed   : ${payload.service}`,
     `Budget / Tier    : ${payload.budget}`,
     `Preferred Lang   : ${payload.language === 'bn' ? 'Bangla (বাংলা)' : 'English'}`,
@@ -299,6 +305,14 @@ export function buildOwnerEmailContent(
             <td style="padding:7px 0;border-bottom:1px solid #f1f5f9;font-weight:600;">Client Email</td>
             <td style="padding:7px 0;border-bottom:1px solid #f1f5f9;"><a href="mailto:${escapeHtml(payload.email)}" style="color:#e21b70;font-weight:600;">${escapeHtml(payload.email)}</a></td>
           </tr>
+          ${
+            payload.phone
+              ? `<tr>
+            <td style="padding:7px 0;border-bottom:1px solid #f1f5f9;font-weight:600;">Phone / WhatsApp</td>
+            <td style="padding:7px 0;border-bottom:1px solid #f1f5f9;color:#0f172a;font-weight:600;">${escapeHtml(payload.phone)}</td>
+          </tr>`
+              : ''
+          }
           <tr>
             <td style="padding:7px 0;border-bottom:1px solid #f1f5f9;font-weight:600;">Service Needed</td>
             <td style="padding:7px 0;border-bottom:1px solid #f1f5f9;">${escapeHtml(payload.service)}</td>

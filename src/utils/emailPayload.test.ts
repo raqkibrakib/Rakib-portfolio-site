@@ -78,24 +78,44 @@ test('buildOwnerEmailContent escapes HTML tags and includes all selected package
   assert.equal(validated.data?.packageDetails?.fiverrUrl, '');
 
   const email = buildOwnerEmailContent(validated.data!, '2026-12-15T05:00:00.000Z');
-  assert.match(email.subject, /Premium Package Order \(\$380\)/);
+  assert.match(email.subject, /\[RHportfolio Order\] Premium Package \(\$380\)/);
   assert.ok(email.text.includes('Live Admin Backend CMS to edit everything'));
   assert.ok(email.text.includes('MongoDB / SQL + Firebase Auth RBAC'));
   assert.ok(!email.html.includes('<script>'));
   assert.ok(email.html.includes('&lt;script&gt;alert(1)&lt;/script&gt;'));
 });
 
-test('resolveSafeOwnerRecipients deduplicates owner emails and respects env override', () => {
+test('resolveSafeOwnerRecipients deduplicates owner emails, keeps primary recipient first, and respects env override', () => {
   const fromDefaults = resolveSafeOwnerRecipients(undefined, 'raqkibrony@gmail.com', [
     'raqkibrony@gmail.com',
     'ff01611165083@gmail.com',
   ]);
   assert.deepEqual(fromDefaults, ['raqkibrony@gmail.com', 'ff01611165083@gmail.com']);
 
+  const evenIfCmsDiffers = resolveSafeOwnerRecipients(undefined, 'other@example.com', [
+    'raqkibrony@gmail.com',
+    'ff01611165083@gmail.com',
+  ]);
+  assert.equal(evenIfCmsDiffers[0], 'raqkibrony@gmail.com');
+  assert.ok(evenIfCmsDiffers.includes('other@example.com'));
+
   const fromEnv = resolveSafeOwnerRecipients('custom@example.com, bad-email', 'raqkibrony@gmail.com', [
     'ff01611165083@gmail.com',
   ]);
   assert.deepEqual(fromEnv, ['custom@example.com']);
+
+  const withPhone = validateNotifyPayload({
+    name: 'Karim Ahmed',
+    email: 'karim@example.com',
+    phone: '+880 1711-000000 <b>hi</b>',
+    service: 'Custom WordPress Website Design',
+    budget: 'Basic Package ($80)',
+    message: 'Need a business website with fast loading speed.',
+  });
+  assert.equal(withPhone.valid, true);
+  const phoneEmail = buildOwnerEmailContent(withPhone.data!, '2026-12-16T00:00:00.000Z');
+  assert.ok(phoneEmail.text.includes('+880 1711-000000'));
+  assert.ok(phoneEmail.html.includes('&lt;b&gt;hi&lt;/b&gt;'));
 
   const mailto = buildMailtoFallbackUrl('raqkibrony@gmail.com', 'Order Subject', 'Order Body');
   assert.ok(mailto.startsWith('mailto:raqkibrony@gmail.com?subject=Order%20Subject'));

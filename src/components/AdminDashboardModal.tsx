@@ -7,6 +7,7 @@ import {
   Lock,
   LogIn,
   LogOut,
+  Mail,
   Plus,
   RefreshCw,
   RotateCcw,
@@ -113,6 +114,11 @@ export default function AdminDashboardModal() {
     recipients: string[];
     keyWarning?: string | null;
     lastError?: string | null;
+  } | null>(null);
+  const [testingEmail, setTestingEmail] = useState(false);
+  const [testEmailNotice, setTestEmailNotice] = useState<{
+    type: 'success' | 'error';
+    text: string;
   } | null>(null);
 
   useEffect(() => {
@@ -2164,23 +2170,106 @@ export default function AdminDashboardModal() {
               {/* TAB 9: CLIENT INQUIRIES INBOX */}
               {activeTab === 'inquiries' && (
                 <div className="space-y-4">
-                  <div className="flex items-center justify-between">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
                     <h3 className="font-display text-base font-bold text-slate-950">
                       Client Project Inquiries ({inquiries.length})
                     </h3>
-                    <button
-                      type="button"
-                      onClick={() => void loadInquiries()}
-                      disabled={loadingInquiries}
-                      className="inline-flex items-center gap-1.5 rounded-md border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:border-[#E21B70] hover:text-[#E21B70]"
-                    >
-                      <RefreshCw
-                        className={`h-3.5 w-3.5 ${loadingInquiries ? 'animate-spin' : ''}`}
-                        aria-hidden="true"
-                      />
-                      <span>Refresh</span>
-                    </button>
+                    <div className="flex items-center gap-2">
+                      <button
+                        type="button"
+                        disabled={testingEmail}
+                        onClick={async () => {
+                          setTestingEmail(true);
+                          setTestEmailNotice(null);
+                          try {
+                            const res = await fetch('/api/inquiries/notify', {
+                              method: 'POST',
+                              headers: { 'Content-Type': 'application/json' },
+                              body: JSON.stringify({
+                                name: 'RHportfolio Test Order',
+                                email: 'raqkibrony@gmail.com',
+                                service: 'Direct Gmail Delivery Verification',
+                                budget: 'Test Order ($0)',
+                                message:
+                                  'Test package order from RHportfolio Admin Studio to verify direct Gmail delivery.',
+                                language: 'en',
+                              }),
+                            });
+                            const data = (await res.json().catch(() => null)) as {
+                              delivered?: boolean;
+                              configured?: boolean;
+                              provider?: string;
+                              recipients?: string[];
+                              error?: string;
+                            } | null;
+
+                            if (data?.delivered) {
+                              setTestEmailNotice({
+                                type: 'success',
+                                text: `Test email sent via ${String(data.provider || 'smtp').toUpperCase()} to ${(
+                                  data.recipients || ['raqkibrony@gmail.com']
+                                ).join(', ')}! Check your Gmail inbox.`,
+                              });
+                            } else if (!data?.configured) {
+                              setTestEmailNotice({
+                                type: 'error',
+                                text: 'Gmail SMTP (SMTP_USER & SMTP_PASS) is not added in Vercel Environment Variables yet.',
+                              });
+                            } else {
+                              setTestEmailNotice({
+                                type: 'error',
+                                text:
+                                  data?.error ||
+                                  'Email delivery failed. Verify SMTP_USER and your 16-letter Gmail App Password.',
+                              });
+                            }
+
+                            const refreshed = await fetch('/api/inquiries/email-status')
+                              .then((r) => (r.ok ? r.json() : null))
+                              .catch(() => null);
+                            if (refreshed) setEmailStatus(refreshed);
+                          } catch {
+                            setTestEmailNotice({
+                              type: 'error',
+                              text: 'Unable to reach /api/inquiries/notify right now.',
+                            });
+                          } finally {
+                            setTestingEmail(false);
+                          }
+                        }}
+                        className="inline-flex items-center gap-1.5 rounded-md border border-[#E21B70]/40 bg-[#FDF2F7] px-3 py-1.5 text-xs font-semibold text-[#C4145F] hover:bg-[#E21B70] hover:text-white disabled:opacity-60 transition-colors"
+                      >
+                        <Mail className="h-3.5 w-3.5" aria-hidden="true" />
+                        <span>{testingEmail ? 'Testing...' : 'Test Direct Gmail'}</span>
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={() => void loadInquiries()}
+                        disabled={loadingInquiries}
+                        className="inline-flex items-center gap-1.5 rounded-md border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:border-[#E21B70] hover:text-[#E21B70]"
+                      >
+                        <RefreshCw
+                          className={`h-3.5 w-3.5 ${loadingInquiries ? 'animate-spin' : ''}`}
+                          aria-hidden="true"
+                        />
+                        <span>Refresh</span>
+                      </button>
+                    </div>
                   </div>
+
+                  {testEmailNotice && (
+                    <div
+                      role="status"
+                      className={`rounded-lg border px-4 py-2.5 text-xs font-medium ${
+                        testEmailNotice.type === 'success'
+                          ? 'border-emerald-200 bg-emerald-50 text-emerald-900'
+                          : 'border-rose-200 bg-rose-50 text-rose-800'
+                      }`}
+                    >
+                      {testEmailNotice.text}
+                    </div>
+                  )}
 
                   {emailStatus && (
                     <div
@@ -2205,16 +2294,14 @@ export default function AdminDashboardModal() {
                         </>
                       ) : (
                         <p>
-                          <strong>Auto-Email Pending Setup:</strong> Client inquiries are saved here,
+                          <strong>Direct Gmail Setup Needed:</strong> Client orders are saved here,
                           and target email(s) are set to{' '}
-                          <strong>{emailStatus.recipients.join(', ')}</strong>. Add{' '}
-                          <code className="font-mono font-bold">SMTP_USER</code> &amp;{' '}
-                          <code className="font-mono font-bold">SMTP_PASS</code> (Gmail App
-                          Password) or{' '}
-                          <code className="font-mono font-bold">BREVO_API_KEY</code> (starting
-                          with <code className="font-mono font-bold">xkeysib-</code>) in your{' '}
-                          <strong>Vercel Environment Variables</strong> to enable instant
-                          background email delivery.
+                          <strong>{emailStatus.recipients.join(', ')}</strong>. For direct Gmail
+                          delivery, add <code className="font-mono font-bold">SMTP_USER</code> (
+                          <code className="font-mono">raqkibrony@gmail.com</code>) &amp;{' '}
+                          <code className="font-mono font-bold">SMTP_PASS</code> (16-letter Google
+                          App Password) in your <strong>Vercel Environment Variables</strong> and
+                          redeploy.
                         </p>
                       )}
                     </div>

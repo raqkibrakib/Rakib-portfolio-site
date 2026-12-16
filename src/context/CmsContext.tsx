@@ -65,6 +65,7 @@ export interface CmsAuthUser {
 
 export interface InquirySubmitOptions {
   language?: 'en' | 'bn';
+  phone?: string;
   packageDetails?: SelectedPackageSnapshot | null;
 }
 
@@ -524,6 +525,28 @@ export function CmsProvider({ children }: { children: ReactNode }) {
     ): Promise<InquirySubmitResult> => {
       const id = createSafeId('inq');
       let dbSaved = false;
+      const pkg = options?.packageDetails ?? null;
+      const cleanPhone = options?.phone?.trim().slice(0, 40) || '';
+
+      const dbServiceTitle = (
+        pkg ? `[Order] ${pkg.tierLabel} · ${pkg.gigTitle}` : values.service.trim()
+      ).slice(0, 120);
+
+      const dbBudget = (
+        pkg ? `$${pkg.price} (${pkg.tierLabel} · ${pkg.deliveryDays}d)` : values.budget.trim()
+      ).slice(0, 120);
+
+      const extraNoteParts: string[] = [];
+      if (cleanPhone) {
+        extraNoteParts.push(`WhatsApp/Phone: ${cleanPhone}`);
+      }
+      if (pkg && !values.message.includes(pkg.gigTitle)) {
+        extraNoteParts.push(`Package: ${pkg.tierLabel} (${pkg.gigTitle}, $${pkg.price})`);
+      }
+      const combinedDbMessage = [...extraNoteParts, values.message.trim()]
+        .filter(Boolean)
+        .join('\n')
+        .slice(0, 2000);
 
       if (backendMode === 'supabase') {
         const supabase = getSupabaseClient();
@@ -533,9 +556,9 @@ export function CmsProvider({ children }: { children: ReactNode }) {
               id,
               name: values.name.trim().slice(0, 100),
               email: values.email.trim().slice(0, 160),
-              service_title: values.service.trim().slice(0, 120),
-              budget: values.budget.trim().slice(0, 120),
-              message: values.message.trim().slice(0, 2000),
+              service_title: dbServiceTitle,
+              budget: dbBudget,
+              message: combinedDbMessage,
               status: 'new',
             });
             if (!error) {
@@ -552,9 +575,9 @@ export function CmsProvider({ children }: { children: ReactNode }) {
           await setDoc(doc(db, INQUIRIES_COLLECTION, id), {
             name: values.name.trim().slice(0, 100),
             email: values.email.trim().slice(0, 160),
-            serviceTitle: values.service.trim().slice(0, 120),
-            budget: values.budget.trim().slice(0, 120),
-            message: values.message.trim().slice(0, 2000),
+            serviceTitle: dbServiceTitle,
+            budget: dbBudget,
+            message: combinedDbMessage,
             status: 'new',
             createdAt: serverTimestamp(),
           });
@@ -579,11 +602,12 @@ export function CmsProvider({ children }: { children: ReactNode }) {
           body: JSON.stringify({
             name: values.name,
             email: values.email,
+            ...(cleanPhone ? { phone: cleanPhone } : {}),
             service: values.service,
             budget: values.budget,
             message: values.message,
             language: options?.language ?? 'en',
-            packageDetails: options?.packageDetails ?? null,
+            packageDetails: pkg,
           }),
         });
         if (res.ok) {

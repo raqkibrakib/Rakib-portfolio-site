@@ -2,6 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import nodemailer from 'nodemailer';
 import {
+  PRIMARY_ORDER_EMAIL,
   buildGmailComposeUrl,
   buildMailtoFallbackUrl,
   buildOwnerEmailContent,
@@ -9,7 +10,7 @@ import {
   validateNotifyPayload,
 } from './emailPayload.ts';
 
-export const DEFAULT_OWNER_EMAILS = ['raqkibrony@gmail.com', 'ff01611165083@gmail.com'];
+export const DEFAULT_OWNER_EMAILS = [PRIMARY_ORDER_EMAIL, 'ff01611165083@gmail.com'];
 
 interface RateBucket {
   count: number;
@@ -39,13 +40,16 @@ export function isRateLimited(ip: string): boolean {
   return false;
 }
 
+export function resolveSmtpCreds(): { user: string; pass: string } | null {
+  const pass = (process.env.SMTP_PASS || process.env.GMAIL_APP_PASSWORD || '').trim();
+  if (!pass) return null;
+  const user = (process.env.SMTP_USER || process.env.GMAIL_USER || PRIMARY_ORDER_EMAIL).trim();
+  if (!user) return null;
+  return { user, pass };
+}
+
 export function hasSmtpCreds(): boolean {
-  return Boolean(
-    process.env.SMTP_USER &&
-      process.env.SMTP_USER.trim().length > 0 &&
-      process.env.SMTP_PASS &&
-      process.env.SMTP_PASS.trim().length > 0
-  );
+  return Boolean(resolveSmtpCreds());
 }
 
 export function hasValidBrevoKey(): boolean {
@@ -53,12 +57,19 @@ export function hasValidBrevoKey(): boolean {
   return key.length > 0 && !key.startsWith('xsmtpsib-');
 }
 
-export function getEmailProviderMode(): 'smtp' | 'brevo' | 'resend' | 'unconfigured' {
+export function hasWeb3FormsKey(): boolean {
+  return Boolean(process.env.WEB3FORMS_ACCESS_KEY?.trim());
+}
+
+export function getEmailProviderMode(): 'smtp' | 'brevo' | 'resend' | 'web3forms' | 'unconfigured' {
   const preferred = process.env.EMAIL_PROVIDER?.trim().toLowerCase();
   if (preferred === 'smtp' && hasSmtpCreds()) {
     return 'smtp';
   }
-  if (hasSmtpCreds() && !hasValidBrevoKey() && !process.env.RESEND_API_KEY?.trim()) {
+  if (preferred === 'web3forms' && hasWeb3FormsKey()) {
+    return 'web3forms';
+  }
+  if (hasSmtpCreds() && !hasValidBrevoKey() && !process.env.RESEND_API_KEY?.trim() && !hasWeb3FormsKey()) {
     return 'smtp';
   }
   if (process.env.BREVO_API_KEY && process.env.BREVO_API_KEY.trim().length > 0) {
@@ -66,6 +77,9 @@ export function getEmailProviderMode(): 'smtp' | 'brevo' | 'resend' | 'unconfigu
   }
   if (process.env.RESEND_API_KEY && process.env.RESEND_API_KEY.trim().length > 0) {
     return 'resend';
+  }
+  if (hasWeb3FormsKey()) {
+    return 'web3forms';
   }
   if (hasSmtpCreds()) {
     return 'smtp';
@@ -229,6 +243,36 @@ async function sendViaResend(params: {
   }
 }
 
+async function sendViaWeb3Forms(params: {
+  name: string;
+  replyTo: string;
+  subject: string;
+  text: string;
+}): Promise<void> {
+  const accessKey = process.env.WEB3FORMS_ACCESS_KEY!.trim();
+  const response = await fetch('https://api.web3forms.com/submit', {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      Accept: 'application/json',
+    },
+    body: JSON.stringify({
+      access_key: accessKey,
+      from_name: 'RHportfolio Package Orders',
+      name: params.name,
+      email: params.replyTo,
+      replyto: params.replyTo,
+      subject: params.subject,
+      message: params.text,
+    }),
+  });
+
+  if (!response.ok) {
+    const errText = await response.text().catch(() => 'Unknown Web3Forms error');
+    throw new Error(`Web3Forms API error (${response.status}): ${errText}`);
+  }
+}
+
 async function resolveBrevoVerifiedSender(apiKey: string): Promise<string | null> {
   if (cachedBrevoSenderEmail) return cachedBrevoSenderEmail;
 
@@ -335,8 +379,12 @@ async function sendViaSmtp(params: {
   text: string;
   html: string;
 }): Promise<void> {
-  const user = process.env.SMTP_USER!.trim();
-  const rawPass = process.env.SMTP_PASS!.trim();
+  const creds = resolveSmtpCreds();
+  if (!creds) {
+    throw new Error('Gmail SMTP credentials (SMTP_USER / SMTP_PASS) are not configured.');
+  }
+  const user = creds.user;
+  const rawPass = creds.pass;
   const host = process.env.SMTP_HOST?.trim() || 'smtp.gmail.com';
   const pass =
     host.toLowerCase().includes('gmail') && rawPass.replace(/\s+/g, '').length === 16
@@ -353,9 +401,9 @@ async function sendViaSmtp(params: {
       port,
       secure: port === 465,
       requireTLS: port === 587,
-      connectionTimeout: 6500,
-      greetingTimeout: 6500,
-      socketTimeout: 8000,
+      connectionTimeout: 3500,
+      greetingTimeout: 3500,
+      socketTimeout: 4500,
       auth: { user, pass },
     });
 
@@ -498,6 +546,13 @@ export async function processInquiryNotifyRequest(params: {
           throw brevoErr;
         }
       }
+    } else if (provider === 'web3forms') {
+      await sendViaWeb3Forms({
+        name: inquiry.name,
+        replyTo: inquiry.email,
+        subject: emailContent.subject,
+        text: emailContent.text,
+      });
     } else {
       await sendViaResend({
         to: recipients,

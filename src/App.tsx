@@ -17,6 +17,7 @@ import TestimonialsSection from './components/TestimonialsSection';
 import ContactSection from './components/ContactSection';
 import Footer from './components/Footer';
 import ProjectModal from './components/ProjectModal';
+import PackageOrderModal, { PackageOrderDraft } from './components/PackageOrderModal';
 import {
   NAV_ITEMS,
   PortfolioProject,
@@ -33,6 +34,7 @@ function PortfolioAppShell() {
   const [inquiryBudget, setInquiryBudget] = useState<string>('');
   const [inquiryMessage, setInquiryMessage] = useState<string>('');
   const [inquiryPackage, setInquiryPackage] = useState<SelectedPackageSnapshot | null>(null);
+  const [packageOrderDraft, setPackageOrderDraft] = useState<PackageOrderDraft | null>(null);
   const [scrollProgress, setScrollProgress] = useState<number>(0);
   const [showBackToTop, setShowBackToTop] = useState<boolean>(false);
 
@@ -119,6 +121,24 @@ function PortfolioAppShell() {
     handleNavigate('contact');
   };
 
+  const handleOrderPackage = (
+    serviceTitle: string,
+    budgetLabel: string,
+    summaryText: string,
+    packageDetails?: SelectedPackageSnapshot | null
+  ) => {
+    if (packageDetails) {
+      setPackageOrderDraft({
+        service: serviceTitle,
+        budget: budgetLabel,
+        message: summaryText,
+        packageDetails,
+      });
+      return;
+    }
+    handleApplyEstimate(serviceTitle, budgetLabel, summaryText, null);
+  };
+
   return (
     <div className="min-h-screen bg-white text-slate-900">
       {/* Top Reading Progress Bar (Compositor scaleX) */}
@@ -139,12 +159,12 @@ function PortfolioAppShell() {
         <AboutSection onNavigate={handleNavigate} />
         <ServicesSection
           onSelectService={handleSelectService}
-          onSelectPackage={handleApplyEstimate}
+          onSelectPackage={handleOrderPackage}
         />
         <SkillsSection />
         <PortfolioSection
           onOpenProject={setSelectedProject}
-          onInquireGig={handleApplyEstimate}
+          onInquireGig={handleOrderPackage}
         />
         <InteractiveFeaturesSection onApplyEstimate={handleApplyEstimate} />
         <ClientProcessSection onNavigate={handleNavigate} />
@@ -182,6 +202,11 @@ function PortfolioAppShell() {
         project={selectedProject}
         onClose={() => setSelectedProject(null)}
         onInquireProject={handleInquireProject}
+      />
+
+      <PackageOrderModal
+        orderDraft={packageOrderDraft}
+        onClose={() => setPackageOrderDraft(null)}
       />
 
       <AdminDashboardModal />

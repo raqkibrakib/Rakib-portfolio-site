@@ -418,22 +418,13 @@ export default function PortfolioSection({
                     </div>
                   </div>
 
-                  {/* Primary Fiverr Gig Button + Direct Inquiry Action */}
+                  {/* Primary Direct Package Order CTA + Secondary Fiverr Link */}
                   <div className="pt-2 space-y-2.5">
-                    <motion.a
+                    <motion.button
+                      type="button"
                       whileHover={{ scale: 1.01 }}
                       whileTap={{ scale: 0.99 }}
-                      href={gig.fiverrUrl}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="w-full inline-flex items-center justify-center gap-2 rounded-xl bg-[#E21B70] px-6 py-3 text-sm font-bold text-white hover:bg-[#C4145F] transition-colors shadow-xs whitespace-nowrap"
-                    >
-                      <span>{t.portfolio.fiverrGigBtn}</span>
-                      <ExternalLink className="h-4 w-4" aria-hidden="true" />
-                    </motion.a>
-
-                    <button
-                      type="button"
+                      data-testid={`portfolio-order-gig-${gig.id}`}
                       onClick={() => {
                         const prefill = buildPackageInquiryPrefill(gig, activeTierKey, lang);
                         onInquireGig(
@@ -443,10 +434,24 @@ export default function PortfolioSection({
                           prefill.packageDetails
                         );
                       }}
-                      className="w-full inline-flex items-center justify-center rounded-xl border border-slate-200 bg-white px-5 py-2.5 text-xs font-semibold text-slate-700 hover:border-[#E21B70]/50 hover:text-[#C4145F] transition-colors"
+                      className="w-full inline-flex items-center justify-center gap-2 rounded-xl bg-[#E21B70] px-6 py-3 text-sm font-bold text-white hover:bg-[#C4145F] transition-colors shadow-xs whitespace-nowrap"
                     >
-                      {t.portfolio.askPackage}
-                    </button>
+                      <span>
+                        {lang === 'bn'
+                          ? `${t.portfolio.tierLabels[activeTierKey] ?? tier.label} প্যাকেজ অর্ডার করুন — ${formatUsdPrice(tier.price)}`
+                          : `Order ${t.portfolio.tierLabels[activeTierKey] ?? tier.label} Package — ${formatUsdPrice(tier.price)}`}
+                      </span>
+                    </motion.button>
+
+                    <a
+                      href={gig.fiverrUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="w-full inline-flex items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-white px-5 py-2 text-xs font-semibold text-slate-600 hover:border-[#E21B70]/50 hover:text-[#C4145F] transition-colors whitespace-nowrap"
+                    >
+                      <span>{t.portfolio.fiverrGigBtn}</span>
+                      <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
+                    </a>
                   </div>
                 </div>
               </motion.article>
