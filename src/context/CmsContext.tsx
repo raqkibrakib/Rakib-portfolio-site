@@ -6,7 +6,11 @@ import {
   useEffect,
   useState,
 } from 'react';
-import { User, onAuthStateChanged, signInWithPopup, signOut } from 'firebase/auth';
+import {
+  onAuthStateChanged,
+  signInWithPopup,
+  signOut,
+} from 'firebase/auth';
 import {
   collection,
   deleteDoc,
@@ -32,6 +36,13 @@ import {
   handleFirestoreError,
 } from '../lib/firebase';
 import {
+  SUPABASE_INQUIRIES_TABLE,
+  SUPABASE_PORTFOLIO_ROW_ID,
+  SUPABASE_PORTFOLIO_TABLE,
+  getSupabaseClient,
+  isSupabaseEnabled,
+} from '../lib/supabase';
+import {
   ClientInquiryRecord,
   InquiryStatus,
   PortfolioCmsConfig,
@@ -42,6 +53,14 @@ import {
   sanitizeCmsConfigForSave,
 } from '../utils/cmsLogic';
 import { ContactFormValues, SelectedPackageSnapshot } from '../utils/portfolioLogic';
+
+export type BackendMode = 'supabase' | 'firebase';
+
+export interface CmsAuthUser {
+  uid: string;
+  email: string | null;
+  emailVerified: boolean;
+}
 
 export interface InquirySubmitOptions {
   language?: 'en' | 'bn';
@@ -58,18 +77,21 @@ export interface InquirySubmitResult {
 }
 
 interface CmsContextValue {
+  backendMode: BackendMode;
   config: PortfolioCmsConfig;
   defaultConfig: PortfolioCmsConfig;
   loadingConfig: boolean;
   authReady: boolean;
-  user: User | null;
+  user: CmsAuthUser | null;
   isAdmin: boolean;
   adminOpen: boolean;
   setAdminOpen: (open: boolean) => void;
   saving: boolean;
   lastSavedAt: string | null;
   authError: string | null;
+  signingIn: boolean;
   signInAsAdmin: () => Promise<void>;
+  signInWithPassword: (email: string, password: string) => Promise<void>;
   signOutAdmin: () => Promise<void>;
   saveCmsConfig: (nextConfig: PortfolioCmsConfig) => Promise<void>;
   resetCmsDefaults: () => Promise<void>;
@@ -89,22 +111,83 @@ const DEFAULT_CONFIG = getDefaultCmsConfig();
 const CmsContext = createContext<CmsContextValue | null>(null);
 
 export function CmsProvider({ children }: { children: ReactNode }) {
+  const backendMode: BackendMode = isSupabaseEnabled() ? 'supabase' : 'firebase';
   const [config, setConfig] = useState<PortfolioCmsConfig>(DEFAULT_CONFIG);
   const [loadingConfig, setLoadingConfig] = useState(true);
   const [authReady, setAuthReady] = useState(false);
-  const [user, setUser] = useState<User | null>(null);
+  const [user, setUser] = useState<CmsAuthUser | null>(null);
   const [isAdmin, setIsAdmin] = useState(false);
   const [adminOpen, setAdminOpen] = useState(false);
   const [saving, setSaving] = useState(false);
   const [lastSavedAt, setLastSavedAt] = useState<string | null>(null);
   const [authError, setAuthError] = useState<string | null>(null);
+  const [signingIn, setSigningIn] = useState(false);
   const [inquiries, setInquiries] = useState<ClientInquiryRecord[]>([]);
   const [loadingInquiries, setLoadingInquiries] = useState(false);
 
-  // Load live published portfolio configuration once from Firestore
+  const formatAuthError = useCallback((err: unknown): string => {
+    const code =
+      typeof err === 'object' && err !== null && 'code' in err
+        ? String((err as { code?: unknown }).code || '')
+        : '';
+    const message = err instanceof Error ? err.message : '';
+
+    if (code === 'auth/popup-closed-by-user' || message.includes('auth/popup-closed-by-user')) {
+      return 'Google sign-in popup was closed before completing login. Please click Sign in again and finish selecting your account.';
+    }
+    if (code === 'auth/cancelled-popup-request' || message.includes('auth/cancelled-popup-request')) {
+      return 'Previous sign-in window was superseded. Please click Sign in once and wait for Google login to open.';
+    }
+    if (code === 'auth/popup-blocked' || message.includes('auth/popup-blocked')) {
+      return 'Your browser blocked the Google sign-in popup. Please allow popups for this site in your browser settings and try again.';
+    }
+    if (code === 'auth/unauthorized-domain' || message.includes('auth/unauthorized-domain')) {
+      const host = typeof window !== 'undefined' ? window.location.hostname : 'this domain';
+      return `Domain "${host}" is not authorized in Firebase Authentication. Add "${host}" under Firebase Console -> Authentication -> Settings -> Authorized domains.`;
+    }
+    if (message.toLowerCase().includes('invalid login credentials')) {
+      return 'Invalid email or password. Make sure you created this admin user in Supabase -> Authentication -> Users.';
+    }
+    if (message.toLowerCase().includes('email not confirmed')) {
+      return 'Email address is not confirmed yet in Supabase Authentication. Enable "Auto Confirm User" or confirm the email link.';
+    }
+    return message || 'Unable to sign in right now.';
+  }, []);
+
+  // Load live published portfolio configuration once from Supabase or Firestore
   useEffect(() => {
     let active = true;
-    const configPath = `${PORTFOLIO_CONFIG_COLLECTION}/${PORTFOLIO_CONFIG_DOC_ID}`;
+
+    if (backendMode === 'supabase') {
+      const supabase = getSupabaseClient();
+      if (!supabase) {
+        setLoadingConfig(false);
+        return;
+      }
+
+      Promise.resolve(
+        supabase
+          .from(SUPABASE_PORTFOLIO_TABLE)
+          .select('data')
+          .eq('id', SUPABASE_PORTFOLIO_ROW_ID)
+          .maybeSingle()
+      )
+        .then(({ data, error }) => {
+          if (!active) return;
+          if (!error && data?.data) {
+            setConfig(mergeWithDefaultCmsConfig(data.data));
+          }
+        })
+        .catch(() => {})
+        .finally(() => {
+          if (active) setLoadingConfig(false);
+        });
+
+      return () => {
+        active = false;
+      };
+    }
+
     const ref = doc(db, PORTFOLIO_CONFIG_COLLECTION, PORTFOLIO_CONFIG_DOC_ID);
 
     getDoc(ref)
@@ -115,7 +198,6 @@ export function CmsProvider({ children }: { children: ReactNode }) {
         }
       })
       .catch((err) => {
-        // Fallback smoothly to deterministic defaults if offline/unconfigured; log structured error
         if (err instanceof Error && err.message.includes('Missing or insufficient permissions')) {
           console.warn('Portfolio config read skipped:', err.message);
         }
@@ -127,18 +209,73 @@ export function CmsProvider({ children }: { children: ReactNode }) {
     return () => {
       active = false;
     };
-  }, []);
+  }, [backendMode]);
 
   // Auth Readiness Gate
   useEffect(() => {
+    if (backendMode === 'supabase') {
+      const supabase = getSupabaseClient();
+      if (!supabase) {
+        setAuthReady(true);
+        return;
+      }
+
+      const applySupabaseUser = (
+        sbUser: {
+          id: string;
+          email?: string;
+          email_confirmed_at?: string;
+          confirmed_at?: string;
+        } | null
+      ) => {
+        if (!sbUser) {
+          setUser(null);
+          setIsAdmin(false);
+          setInquiries([]);
+          setAuthReady(true);
+          return;
+        }
+        const verified = Boolean(sbUser.email_confirmed_at || sbUser.confirmed_at);
+        const normalized: CmsAuthUser = {
+          uid: sbUser.id,
+          email: sbUser.email ?? null,
+          emailVerified: verified,
+        };
+        setUser(normalized);
+        setIsAdmin(isAuthorizedAdminEmail(normalized.email, normalized.emailVerified));
+        setAuthReady(true);
+      };
+
+      void supabase.auth.getSession().then(({ data }) => {
+        applySupabaseUser(data.session?.user ?? null);
+      });
+
+      const {
+        data: { subscription },
+      } = supabase.auth.onAuthStateChange((_event, session) => {
+        applySupabaseUser(session?.user ?? null);
+      });
+
+      return () => {
+        subscription.unsubscribe();
+      };
+    }
+
     const unsubscribe = onAuthStateChanged(auth, async (nextUser) => {
-      setUser(nextUser);
       if (!nextUser) {
+        setUser(null);
         setIsAdmin(false);
         setInquiries([]);
         setAuthReady(true);
         return;
       }
+
+      const normalized: CmsAuthUser = {
+        uid: nextUser.uid,
+        email: nextUser.email,
+        emailVerified: nextUser.emailVerified,
+      };
+      setUser(normalized);
 
       if (isAuthorizedAdminEmail(nextUser.email, nextUser.emailVerified)) {
         setIsAdmin(true);
@@ -157,35 +294,106 @@ export function CmsProvider({ children }: { children: ReactNode }) {
     });
 
     return unsubscribe;
-  }, []);
+  }, [backendMode]);
 
   const signInAsAdmin = useCallback(async () => {
+    if (signingIn) return;
     setAuthError(null);
+    setSigningIn(true);
     try {
-      await signInWithPopup(auth, googleProvider);
+      if (backendMode === 'supabase') {
+        const supabase = getSupabaseClient();
+        if (!supabase) throw new Error('Supabase client is not configured.');
+        const { error } = await supabase.auth.signInWithOAuth({
+          provider: 'google',
+          options: {
+            redirectTo: window.location.origin,
+          },
+        });
+        if (error) throw error;
+      } else {
+        await signInWithPopup(auth, googleProvider);
+      }
     } catch (err) {
-      setAuthError(
-        err instanceof Error ? err.message : 'Unable to sign in with Google right now.'
-      );
+      setAuthError(formatAuthError(err));
+    } finally {
+      setSigningIn(false);
     }
-  }, []);
+  }, [backendMode, formatAuthError, signingIn]);
+
+  const signInWithPassword = useCallback(
+    async (email: string, password: string) => {
+      if (signingIn) return;
+      const cleanEmail = email.trim();
+      if (!cleanEmail || !password) {
+        setAuthError('Please enter both your admin email and password.');
+        return;
+      }
+      setAuthError(null);
+      setSigningIn(true);
+      try {
+        if (backendMode === 'supabase') {
+          const supabase = getSupabaseClient();
+          if (!supabase) throw new Error('Supabase client is not configured.');
+          const { error } = await supabase.auth.signInWithPassword({
+            email: cleanEmail,
+            password,
+          });
+          if (error) throw error;
+        } else {
+          throw new Error('Password sign-in is only used when Supabase is configured.');
+        }
+      } catch (err) {
+        setAuthError(formatAuthError(err));
+      } finally {
+        setSigningIn(false);
+      }
+    },
+    [backendMode, formatAuthError, signingIn]
+  );
 
   const signOutAdmin = useCallback(async () => {
     setAuthError(null);
+    if (backendMode === 'supabase') {
+      const supabase = getSupabaseClient();
+      if (supabase) await supabase.auth.signOut();
+      return;
+    }
     await signOut(auth);
-  }, []);
+  }, [backendMode]);
 
   const saveCmsConfig = useCallback(
     async (nextConfig: PortfolioCmsConfig) => {
-      const currentUser = auth.currentUser;
-      if (!currentUser || !isAdmin) {
+      if (!user || !isAdmin) {
         throw new Error('Admin sign-in is required to save changes.');
       }
 
       setSaving(true);
-      const path = `${PORTFOLIO_CONFIG_COLLECTION}/${PORTFOLIO_CONFIG_DOC_ID}`;
-      const sanitized = sanitizeCmsConfigForSave(nextConfig, currentUser.uid);
+      const sanitized = sanitizeCmsConfigForSave(nextConfig, user.uid);
 
+      if (backendMode === 'supabase') {
+        const supabase = getSupabaseClient();
+        try {
+          if (!supabase) throw new Error('Supabase client is not configured.');
+          const { error } = await supabase.from(SUPABASE_PORTFOLIO_TABLE).upsert(
+            {
+              id: SUPABASE_PORTFOLIO_ROW_ID,
+              data: sanitized,
+              updated_by: sanitized.updatedBy,
+              updated_at: new Date().toISOString(),
+            },
+            { onConflict: 'id' }
+          );
+          if (error) throw new Error(error.message);
+          setConfig(mergeWithDefaultCmsConfig(sanitized));
+          setLastSavedAt(new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }));
+        } finally {
+          setSaving(false);
+        }
+        return;
+      }
+
+      const path = `${PORTFOLIO_CONFIG_COLLECTION}/${PORTFOLIO_CONFIG_DOC_ID}`;
       try {
         await setDoc(doc(db, PORTFOLIO_CONFIG_COLLECTION, PORTFOLIO_CONFIG_DOC_ID), {
           ...sanitized,
@@ -199,7 +407,7 @@ export function CmsProvider({ children }: { children: ReactNode }) {
         setSaving(false);
       }
     },
-    [isAdmin]
+    [backendMode, isAdmin, user]
   );
 
   const resetCmsDefaults = useCallback(async () => {
@@ -212,21 +420,45 @@ export function CmsProvider({ children }: { children: ReactNode }) {
       options?: InquirySubmitOptions
     ): Promise<InquirySubmitResult> => {
       const id = createSafeId('inq');
-      let firestoreSaved = false;
+      let dbSaved = false;
 
-      try {
-        await setDoc(doc(db, INQUIRIES_COLLECTION, id), {
-          name: values.name.trim().slice(0, 100),
-          email: values.email.trim().slice(0, 160),
-          serviceTitle: values.service.trim().slice(0, 120),
-          budget: values.budget.trim().slice(0, 120),
-          message: values.message.trim().slice(0, 2000),
-          status: 'new',
-          createdAt: serverTimestamp(),
-        });
-        firestoreSaved = true;
-      } catch (error) {
-        console.warn('Firestore inquiry write warning:', error);
+      if (backendMode === 'supabase') {
+        const supabase = getSupabaseClient();
+        if (supabase) {
+          try {
+            const { error } = await supabase.from(SUPABASE_INQUIRIES_TABLE).insert({
+              id,
+              name: values.name.trim().slice(0, 100),
+              email: values.email.trim().slice(0, 160),
+              service_title: values.service.trim().slice(0, 120),
+              budget: values.budget.trim().slice(0, 120),
+              message: values.message.trim().slice(0, 2000),
+              status: 'new',
+            });
+            if (!error) {
+              dbSaved = true;
+            } else {
+              console.warn('Supabase inquiry insert warning:', error.message);
+            }
+          } catch (error) {
+            console.warn('Supabase inquiry write warning:', error);
+          }
+        }
+      } else {
+        try {
+          await setDoc(doc(db, INQUIRIES_COLLECTION, id), {
+            name: values.name.trim().slice(0, 100),
+            email: values.email.trim().slice(0, 160),
+            serviceTitle: values.service.trim().slice(0, 120),
+            budget: values.budget.trim().slice(0, 120),
+            message: values.message.trim().slice(0, 2000),
+            status: 'new',
+            createdAt: serverTimestamp(),
+          });
+          dbSaved = true;
+        } catch (error) {
+          console.warn('Firestore inquiry write warning:', error);
+        }
       }
 
       let emailDelivered = false;
@@ -273,7 +505,7 @@ export function CmsProvider({ children }: { children: ReactNode }) {
         console.warn('Inquiry email notification endpoint unreachable:', err);
       }
 
-      if (!firestoreSaved && !apiSucceeded) {
+      if (!dbSaved && !apiSucceeded) {
         throw new Error('Unable to save or email inquiry right now.');
       }
 
@@ -286,12 +518,44 @@ export function CmsProvider({ children }: { children: ReactNode }) {
         gmailUrl,
       };
     },
-    []
+    [backendMode]
   );
 
   const loadInquiries = useCallback(async () => {
-    if (!authReady || !isAdmin || !auth.currentUser) return;
+    if (!authReady || !isAdmin || !user) return;
     setLoadingInquiries(true);
+
+    if (backendMode === 'supabase') {
+      const supabase = getSupabaseClient();
+      try {
+        if (!supabase) return;
+        const { data, error } = await supabase
+          .from(SUPABASE_INQUIRIES_TABLE)
+          .select('id, name, email, service_title, budget, message, status, created_at')
+          .order('created_at', { ascending: false })
+          .limit(50);
+        if (error) throw new Error(error.message);
+        const rows: ClientInquiryRecord[] = (data || []).map((row) => ({
+          id: String(row.id),
+          name: String(row.name ?? ''),
+          email: String(row.email ?? ''),
+          serviceTitle: String(row.service_title ?? ''),
+          budget: String(row.budget ?? ''),
+          message: String(row.message ?? ''),
+          status: (row.status as InquiryStatus) ?? 'new',
+          createdAtLabel: row.created_at
+            ? new Date(String(row.created_at)).toLocaleString()
+            : 'Just now',
+        }));
+        setInquiries(rows);
+      } catch (err) {
+        console.error('Supabase inquiries load error:', err);
+      } finally {
+        setLoadingInquiries(false);
+      }
+      return;
+    }
+
     try {
       const q = query(
         collection(db, INQUIRIES_COLLECTION),
@@ -330,11 +594,27 @@ export function CmsProvider({ children }: { children: ReactNode }) {
     } finally {
       setLoadingInquiries(false);
     }
-  }, [authReady, isAdmin]);
+  }, [authReady, backendMode, isAdmin, user]);
 
   const updateInquiryStatus = useCallback(
     async (id: string, status: InquiryStatus) => {
-      if (!authReady || !isAdmin || !auth.currentUser) return;
+      if (!authReady || !isAdmin || !user) return;
+
+      if (backendMode === 'supabase') {
+        const supabase = getSupabaseClient();
+        if (!supabase) return;
+        const { error } = await supabase
+          .from(SUPABASE_INQUIRIES_TABLE)
+          .update({ status, updated_at: new Date().toISOString() })
+          .eq('id', id);
+        if (!error) {
+          setInquiries((prev) =>
+            prev.map((item) => (item.id === id ? { ...item, status } : item))
+          );
+        }
+        return;
+      }
+
       const path = `${INQUIRIES_COLLECTION}/${id}`;
       try {
         await updateDoc(doc(db, INQUIRIES_COLLECTION, id), {
@@ -348,12 +628,23 @@ export function CmsProvider({ children }: { children: ReactNode }) {
         handleFirestoreError(error, OperationType.UPDATE, path);
       }
     },
-    [authReady, isAdmin]
+    [authReady, backendMode, isAdmin, user]
   );
 
   const deleteInquiry = useCallback(
     async (id: string) => {
-      if (!authReady || !isAdmin || !auth.currentUser) return;
+      if (!authReady || !isAdmin || !user) return;
+
+      if (backendMode === 'supabase') {
+        const supabase = getSupabaseClient();
+        if (!supabase) return;
+        const { error } = await supabase.from(SUPABASE_INQUIRIES_TABLE).delete().eq('id', id);
+        if (!error) {
+          setInquiries((prev) => prev.filter((item) => item.id !== id));
+        }
+        return;
+      }
+
       const path = `${INQUIRIES_COLLECTION}/${id}`;
       try {
         await deleteDoc(doc(db, INQUIRIES_COLLECTION, id));
@@ -362,12 +653,13 @@ export function CmsProvider({ children }: { children: ReactNode }) {
         handleFirestoreError(error, OperationType.DELETE, path);
       }
     },
-    [authReady, isAdmin]
+    [authReady, backendMode, isAdmin, user]
   );
 
   return (
     <CmsContext.Provider
       value={{
+        backendMode,
         config,
         defaultConfig: DEFAULT_CONFIG,
         loadingConfig,
@@ -379,7 +671,9 @@ export function CmsProvider({ children }: { children: ReactNode }) {
         saving,
         lastSavedAt,
         authError,
+        signingIn,
         signInAsAdmin,
+        signInWithPassword,
         signOutAdmin,
         saveCmsConfig,
         resetCmsDefaults,

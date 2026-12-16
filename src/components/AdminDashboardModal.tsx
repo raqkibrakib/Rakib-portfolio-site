@@ -65,6 +65,7 @@ const TECH_CATEGORIES: CodingTechCategory[] = ['Frontend', 'Backend & DB', 'CMS 
 
 export default function AdminDashboardModal() {
   const {
+    backendMode,
     config,
     authReady,
     user,
@@ -74,7 +75,9 @@ export default function AdminDashboardModal() {
     saving,
     lastSavedAt,
     authError,
+    signingIn,
     signInAsAdmin,
+    signInWithPassword,
     signOutAdmin,
     saveCmsConfig,
     resetCmsDefaults,
@@ -85,6 +88,8 @@ export default function AdminDashboardModal() {
     deleteInquiry,
   } = useCms();
 
+  const [adminEmail, setAdminEmail] = useState(OWNER_ADMIN_EMAIL);
+  const [adminPassword, setAdminPassword] = useState('');
   const [activeTab, setActiveTab] = useState<AdminTab>('hero');
   const [draft, setDraft] = useState<PortfolioCmsConfig>(config);
   const [feedback, setFeedback] = useState<{ type: 'success' | 'error'; text: string } | null>(
@@ -141,7 +146,12 @@ export default function AdminDashboardModal() {
     setFeedback(null);
     try {
       await saveCmsConfig(draft);
-      setFeedback({ type: 'success', text: 'All portfolio changes saved live to Firestore.' });
+      setFeedback({
+        type: 'success',
+        text: `All portfolio changes saved live to ${
+          backendMode === 'supabase' ? 'Supabase' : 'Firestore'
+        }.`,
+      });
     } catch (err) {
       setFeedback({
         type: 'error',
@@ -268,8 +278,12 @@ export default function AdminDashboardModal() {
               </h2>
               <p className="text-xs text-slate-600">
                 {isAdmin && user
-                  ? `Signed in as ${user.email}${lastSavedAt ? ` · Saved at ${lastSavedAt}` : ''}`
-                  : `Owner Access (${OWNER_ADMIN_EMAIL})`}
+                  ? `Signed in as ${user.email} (${
+                      backendMode === 'supabase' ? 'Supabase' : 'Firebase'
+                    })${lastSavedAt ? ` · Saved at ${lastSavedAt}` : ''}`
+                  : `Owner Access (${OWNER_ADMIN_EMAIL}) · ${
+                      backendMode === 'supabase' ? 'Supabase' : 'Firebase'
+                    }`}
               </p>
             </div>
           </div>
@@ -326,7 +340,7 @@ export default function AdminDashboardModal() {
             Checking authentication status...
           </div>
         ) : !user ? (
-          <div className="p-8 sm:p-12 flex flex-col items-center justify-center text-center max-w-md mx-auto space-y-5">
+          <div className="p-8 sm:p-12 flex flex-col items-center justify-center text-center max-w-lg mx-auto space-y-5">
             <span className="flex h-14 w-14 items-center justify-center rounded-full bg-[#E21B70]/10 text-[#C4145F]">
               <Lock className="h-7 w-7" aria-hidden="true" />
             </span>
@@ -335,7 +349,9 @@ export default function AdminDashboardModal() {
                 Sign In to Edit Portfolio
               </h3>
               <p className="text-sm text-slate-600 leading-relaxed">
-                Sign in with your Google owner account (
+                {backendMode === 'supabase'
+                  ? 'Sign in with your Supabase owner credentials ('
+                  : 'Sign in with your Google owner account ('}
                 <span className="font-mono text-xs font-semibold text-slate-900">
                   {OWNER_ADMIN_EMAIL}
                 </span>
@@ -350,15 +366,80 @@ export default function AdminDashboardModal() {
               </p>
             )}
 
-            <button
-              type="button"
-              data-testid="admin-google-signin-btn"
-              onClick={() => void signInAsAdmin()}
-              className="inline-flex items-center justify-center gap-2 rounded-md bg-[#E21B70] px-6 py-3 text-sm font-bold text-white hover:bg-[#C4145F] transition-colors shadow-sm"
-            >
-              <LogIn className="h-4 w-4" aria-hidden="true" />
-              <span>Sign in with Google</span>
-            </button>
+            {backendMode === 'supabase' ? (
+              <form
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  void signInWithPassword(adminEmail, adminPassword);
+                }}
+                className="w-full space-y-3.5 text-left"
+              >
+                <div>
+                  <label
+                    htmlFor="admin-login-email"
+                    className="block text-xs font-bold text-slate-700 mb-1"
+                  >
+                    Owner Email
+                  </label>
+                  <input
+                    id="admin-login-email"
+                    type="email"
+                    required
+                    value={adminEmail}
+                    onChange={(e) => setAdminEmail(e.target.value)}
+                    placeholder={OWNER_ADMIN_EMAIL}
+                    className="w-full rounded-md border border-slate-300 px-3.5 py-2.5 text-sm text-slate-900 focus:border-[#E21B70] focus:outline-hidden"
+                  />
+                </div>
+                <div>
+                  <label
+                    htmlFor="admin-login-password"
+                    className="block text-xs font-bold text-slate-700 mb-1"
+                  >
+                    Password
+                  </label>
+                  <input
+                    id="admin-login-password"
+                    type="password"
+                    required
+                    value={adminPassword}
+                    onChange={(e) => setAdminPassword(e.target.value)}
+                    placeholder="Enter your Supabase admin password"
+                    className="w-full rounded-md border border-slate-300 px-3.5 py-2.5 text-sm text-slate-900 focus:border-[#E21B70] focus:outline-hidden"
+                  />
+                </div>
+                <button
+                  type="submit"
+                  data-testid="admin-supabase-signin-btn"
+                  disabled={signingIn}
+                  className="w-full inline-flex items-center justify-center gap-2 rounded-md bg-[#E21B70] px-6 py-3 text-sm font-bold text-white hover:bg-[#C4145F] disabled:opacity-60 transition-colors shadow-sm whitespace-nowrap"
+                >
+                  <LogIn className="h-4 w-4" aria-hidden="true" />
+                  <span>{signingIn ? 'Signing in...' : 'Sign In with Email & Password'}</span>
+                </button>
+                <div className="pt-1 text-center">
+                  <button
+                    type="button"
+                    disabled={signingIn}
+                    onClick={() => void signInAsAdmin()}
+                    className="inline-flex items-center justify-center gap-2 rounded-md border border-slate-300 bg-white px-4 py-2 text-xs font-semibold text-slate-700 hover:border-[#E21B70] hover:text-[#E21B70] disabled:opacity-60 transition-colors whitespace-nowrap"
+                  >
+                    <span>Or continue with Google (OAuth)</span>
+                  </button>
+                </div>
+              </form>
+            ) : (
+              <button
+                type="button"
+                data-testid="admin-google-signin-btn"
+                disabled={signingIn}
+                onClick={() => void signInAsAdmin()}
+                className="inline-flex items-center justify-center gap-2 rounded-md bg-[#E21B70] px-6 py-3 text-sm font-bold text-white hover:bg-[#C4145F] disabled:opacity-60 transition-colors shadow-sm whitespace-nowrap shrink-0"
+              >
+                <LogIn className="h-4 w-4" aria-hidden="true" />
+                <span>{signingIn ? 'Opening Google...' : 'Sign in with Google'}</span>
+              </button>
+            )}
           </div>
         ) : !isAdmin ? (
           <div className="p-8 sm:p-12 flex flex-col items-center justify-center text-center max-w-md mx-auto space-y-5">
@@ -1997,12 +2078,14 @@ export default function AdminDashboardModal() {
                         <p>
                           <strong>Auto-Email Pending Setup:</strong> Client inquiries are saved here,
                           and target email(s) are set to{' '}
-                          <strong>{emailStatus.recipients.join(', ')}</strong>. On{' '}
-                          <strong>Render Free Tier</strong> (where SMTP ports 465/587 are blocked),
-                          add <code className="font-mono font-bold">BREVO_API_KEY</code> (starting
-                          with <code className="font-mono font-bold">xkeysib-</code>) or{' '}
-                          <code className="font-mono font-bold">RESEND_API_KEY</code> in your Render
-                          Environment Variables to enable instant background email delivery.
+                          <strong>{emailStatus.recipients.join(', ')}</strong>. Add{' '}
+                          <code className="font-mono font-bold">SMTP_USER</code> &amp;{' '}
+                          <code className="font-mono font-bold">SMTP_PASS</code> (Gmail App
+                          Password) or{' '}
+                          <code className="font-mono font-bold">BREVO_API_KEY</code> (starting
+                          with <code className="font-mono font-bold">xkeysib-</code>) in your{' '}
+                          <strong>Vercel Environment Variables</strong> to enable instant
+                          background email delivery.
                         </p>
                       )}
                     </div>
