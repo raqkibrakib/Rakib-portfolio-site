@@ -814,12 +814,17 @@ export default function AdminDashboardModal() {
                     />
                   </div>
                   <div>
-                    <label className="block text-xs font-bold text-slate-700 mb-1.5">
-                      Fiverr Profile URL
+                    <label
+                      htmlFor="admin-hero-fiverr-url"
+                      className="block text-xs font-bold text-slate-700 mb-1.5"
+                    >
+                      Fiverr Profile / Gig URL
                     </label>
                     <input
-                      type="url"
+                      id="admin-hero-fiverr-url"
+                      type="text"
                       value={draft.hero.fiverrUrl}
+                      placeholder="https://www.fiverr.com/your-username"
                       onChange={(e) =>
                         setDraft((p) => ({
                           ...p,
@@ -828,6 +833,9 @@ export default function AdminDashboardModal() {
                       }
                       className="w-full rounded-md border border-slate-300 px-3.5 py-2.5 text-sm"
                     />
+                    <p className="mt-1 text-[11px] text-slate-500">
+                      Updates all Hire on Fiverr buttons across Sidebar, Hero, Pricing, and Footer.
+                    </p>
                   </div>
                   <div>
                     <label className="block text-xs font-bold text-slate-700 mb-1.5">

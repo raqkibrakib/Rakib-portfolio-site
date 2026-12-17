@@ -45,7 +45,7 @@ export default function SidebarNav({ activeSection, onNavigate }: SidebarNavProp
       {/* Desktop Fixed Left Sidebar */}
       <aside
         aria-label="Primary portfolio navigation"
-        className="hidden lg:flex fixed top-0 left-0 z-40 h-screen w-[250px] flex-col justify-between bg-[#FAFAFC] border-r border-slate-200 px-5 py-8"
+        className="hidden lg:flex fixed top-0 left-0 z-40 h-screen w-[250px] flex-col justify-between overflow-y-auto bg-[#FAFAFC] border-r border-slate-200 px-5 py-8"
       >
         <div className="space-y-8">
           <div className="flex items-center justify-between gap-2 px-1">
@@ -139,6 +139,7 @@ export default function SidebarNav({ activeSection, onNavigate }: SidebarNavProp
             href={fiverrUrl}
             target="_blank"
             rel="noopener noreferrer"
+            data-testid="sidebar-hire-fiverr-btn"
             className="flex w-full items-center justify-center gap-2 rounded-md bg-[#E21B70] px-4 py-2.5 text-xs font-bold tracking-wide text-white hover:bg-[#C4145F] transition-colors whitespace-nowrap shrink-0 shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E21B70]"
           >
             <span>{t.hireOnFiverr}</span>

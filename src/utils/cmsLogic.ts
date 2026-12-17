@@ -254,10 +254,33 @@ export function getDefaultCmsConfig(): PortfolioCmsConfig {
 
 export function normalizeFiverrUrl(url: string | undefined, fallback: string): string {
   if (!url || !url.trim()) return fallback;
-  const trimmed = url.trim();
-  if (trimmed.includes('rakib_wp_expert')) {
+  let trimmed = url.trim().slice(0, 500);
+  const lower = trimmed.toLowerCase();
+
+  if (
+    lower.startsWith('javascript:') ||
+    lower.startsWith('data:') ||
+    lower.startsWith('vbscript:') ||
+    trimmed.startsWith('//')
+  ) {
     return fallback;
   }
+
+  if (/^(www\.)?fiverr\.com(\/|$)/i.test(trimmed)) {
+    trimmed = `https://${trimmed}`;
+  }
+
+  if (!/^https?:\/\//i.test(trimmed)) {
+    return fallback;
+  }
+
+  if (
+    trimmed.toLowerCase().includes('rakib_wp_expert') ||
+    /^https?:\/\/(www\.)?fiverr\.com\/?(\?.*)?$/i.test(trimmed)
+  ) {
+    return fallback;
+  }
+
   return trimmed;
 }
 
@@ -278,11 +301,13 @@ export function mergeWithDefaultCmsConfig(raw: unknown): PortfolioCmsConfig {
       ? data.fiverrGigs.slice(0, 12)
       : defaults.fiverrGigs;
 
+  const resolvedHeroFiverrUrl = normalizeFiverrUrl(rawHero.fiverrUrl, defaults.hero.fiverrUrl);
+
   return {
     hero: {
       ...defaults.hero,
       ...rawHero,
-      fiverrUrl: normalizeFiverrUrl(rawHero.fiverrUrl, defaults.hero.fiverrUrl),
+      fiverrUrl: resolvedHeroFiverrUrl,
       roles:
         Array.isArray(data.hero?.roles) && data.hero.roles.length > 0
           ? data.hero.roles.filter((r): r is string => typeof r === 'string' && r.trim().length > 0).slice(0, 10)
@@ -370,14 +395,22 @@ export function mergeWithDefaultCmsConfig(raw: unknown): PortfolioCmsConfig {
       Array.isArray(data.workPillars) && data.workPillars.length > 0
         ? data.workPillars.slice(0, 12)
         : defaults.workPillars,
-    projects: rawProjects.map((proj) => ({
-      ...proj,
-      liveUrl: normalizeFiverrUrl(proj.liveUrl, FIVERR_PROFILE_URL),
-    })),
-    fiverrGigs: rawGigs.map((gig) => ({
-      ...gig,
-      fiverrUrl: normalizeFiverrUrl(gig.fiverrUrl, FIVERR_PROFILE_URL),
-    })),
+    projects: rawProjects.map((proj) => {
+      const normalizedProjUrl = normalizeFiverrUrl(proj.liveUrl, resolvedHeroFiverrUrl);
+      return {
+        ...proj,
+        liveUrl:
+          normalizedProjUrl === FIVERR_PROFILE_URL ? resolvedHeroFiverrUrl : normalizedProjUrl,
+      };
+    }),
+    fiverrGigs: rawGigs.map((gig) => {
+      const normalizedGigUrl = normalizeFiverrUrl(gig.fiverrUrl, resolvedHeroFiverrUrl);
+      return {
+        ...gig,
+        fiverrUrl:
+          normalizedGigUrl === FIVERR_PROFILE_URL ? resolvedHeroFiverrUrl : normalizedGigUrl,
+      };
+    }),
     achievements:
       Array.isArray(data.achievements) && data.achievements.length > 0
         ? data.achievements.slice(0, 8)
@@ -412,7 +445,10 @@ export function sanitizeCmsConfigForSave(
       hireCta: clampBound(draft.hero.hireCta, 1, 80, defaults.hero.hireCta),
       portfolioCta: clampBound(draft.hero.portfolioCta, 1, 80, defaults.hero.portfolioCta),
       estimateCta: clampBound(draft.hero.estimateCta, 1, 80, defaults.hero.estimateCta),
-      fiverrUrl: sanitizeUrl(draft.hero.fiverrUrl, defaults.hero.fiverrUrl),
+      fiverrUrl: sanitizeUrl(
+        normalizeFiverrUrl(draft.hero.fiverrUrl, defaults.hero.fiverrUrl),
+        defaults.hero.fiverrUrl
+      ),
     },
     about: {
       heading: clampBound(draft.about.heading, 1, 200, defaults.about.heading),
@@ -443,7 +479,7 @@ export function sanitizeCmsConfigForSave(
         .filter((s) => s.label.trim().length > 0)
         .map((s) => ({
           label: s.label.trim().slice(0, 40),
-          href: sanitizeUrl(s.href, 'https://www.fiverr.com/'),
+          href: sanitizeUrl(s.href, FIVERR_PROFILE_URL),
         })),
     },
     seo: {
@@ -530,7 +566,10 @@ export function sanitizeCmsConfigForSave(
         title: clampBound(gig.title, 3, 180, 'WordPress Package'),
         badgeTag: clampBound(gig.badgeTag, 2, 50, 'PACKAGE'),
         previewImageUrl: sanitizeUrl(gig.previewImageUrl, '/assets/aistudio/wordpress-website_3e5e4532.jpg'),
-        fiverrUrl: sanitizeUrl(gig.fiverrUrl, FIVERR_PROFILE_URL),
+        fiverrUrl: sanitizeUrl(
+          normalizeFiverrUrl(gig.fiverrUrl, FIVERR_PROFILE_URL),
+          FIVERR_PROFILE_URL
+        ),
         tiers: {
           basic: sanitizeTier('basic'),
           standard: sanitizeTier('standard'),

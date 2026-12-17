@@ -1,7 +1,6 @@
 import { FormEvent, useEffect, useRef, useState } from 'react';
 import {
   Check,
-  CheckCircle2,
   Clock,
   Copy,
   ExternalLink,
@@ -28,6 +27,8 @@ import { buildGmailComposeUrl, buildOwnerEmailContent } from '../utils/emailPayl
 import { useLanguage } from '../context/LanguageContext';
 import { InquirySubmitResult, useCms } from '../context/CmsContext';
 import { resolveDisplayValue } from '../utils/cmsLogic';
+import LottiePlayer from './LottiePlayer';
+import { successCheckLottie } from '../data/lottieAnimations';
 
 interface ContactSectionProps {
   preselectedService: string;
@@ -381,8 +382,12 @@ export default function ContactSection({
           <div className="lg:col-span-7 rounded-xl border border-slate-200 bg-slate-50 p-6 sm:p-8 shadow-xs edge-lighting-card edge-lighting-card-soft">
             {submittedData ? (
               <div className="space-y-5 py-6" role="status" aria-live="polite">
-                <div className="inline-flex h-12 w-12 items-center justify-center rounded-full bg-[#E21B70]/10 text-[#C4145F]">
-                  <CheckCircle2 className="h-6 w-6" aria-hidden="true" />
+                <div className="inline-flex h-24 w-24 items-center justify-center rounded-2xl border border-slate-200 bg-white p-1.5 shadow-xs">
+                  <LottiePlayer
+                    animationData={successCheckLottie}
+                    loop={false}
+                    className="h-20 w-20"
+                  />
                 </div>
                 <div className="space-y-2">
                   <h3 className="font-display text-2xl font-bold text-slate-950">

@@ -173,7 +173,7 @@ export const HERO_PORTRAIT_URL = '/src/assets/images/hero_rakib_portrait_1797145
 export const ABOUT_PORTRAIT_URL = '/assets/aistudio/DSC_0446_8af702bb.JPG';
 export const CV_PDF_URL = '/assets/aistudio/cv_final_51cd1dc8.pdf';
 
-export const FIVERR_PROFILE_URL = 'https://www.fiverr.com/s/L3vp4z7';
+export const FIVERR_PROFILE_URL = 'https://www.fiverr.com/s/WeovgYd';
 export const BEHANCE_PROFILE_URL = 'https://www.behance.net/mdrony202';
 export const FACEBOOK_PROFILE_URL = 'https://www.facebook.com/mdrakib.roni.1';
 export const INSTAGRAM_PROFILE_URL = 'https://www.instagram.com/mdrakib2591/?hl=en';

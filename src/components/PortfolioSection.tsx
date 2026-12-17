@@ -12,6 +12,7 @@ import {
   X,
 } from 'lucide-react';
 import {
+  FIVERR_PROFILE_URL,
   FiverrGig,
   GigTierKey,
   MARQUEE_KEYWORDS,
@@ -496,7 +497,11 @@ export default function PortfolioSection({
                     </motion.button>
 
                     <a
-                      href={gig.fiverrUrl}
+                      href={
+                        gig.fiverrUrl === FIVERR_PROFILE_URL
+                          ? config.hero.fiverrUrl
+                          : gig.fiverrUrl
+                      }
                       target="_blank"
                       rel="noopener noreferrer"
                       className="w-full inline-flex items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-white px-5 py-2 text-xs font-semibold text-slate-600 hover:border-[#E21B70]/50 hover:text-[#C4145F] transition-colors whitespace-nowrap"

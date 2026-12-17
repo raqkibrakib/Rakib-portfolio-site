@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { motion } from 'motion/react';
 import { ArrowRight, Check, Clock, ExternalLink, RefreshCw } from 'lucide-react';
-import { FiverrGig, GigTierKey } from '../data/portfolioData';
+import { FIVERR_PROFILE_URL, FiverrGig, GigTierKey } from '../data/portfolioData';
 import { useLanguage } from '../context/LanguageContext';
 import { useCms } from '../context/CmsContext';
 import ResponsiveCardSlider from './ResponsiveCardSlider';
@@ -254,7 +254,11 @@ export default function ServicePackagesGrid({ onSelectPackage }: ServicePackages
                   </motion.button>
 
                   <a
-                    href={activeGig.fiverrUrl}
+                    href={
+                      activeGig.fiverrUrl === FIVERR_PROFILE_URL
+                        ? config.hero.fiverrUrl
+                        : activeGig.fiverrUrl
+                    }
                     target="_blank"
                     rel="noopener noreferrer"
                     className="w-full inline-flex items-center justify-center gap-1.5 py-1.5 text-xs font-semibold text-slate-500 hover:text-[#C4145F] transition-colors whitespace-nowrap"

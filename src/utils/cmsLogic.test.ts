@@ -9,6 +9,7 @@ import {
   isSafeUrl,
   mergeWithDefaultCmsConfig,
   moveArrayItemById,
+  normalizeFiverrUrl,
   removeArrayItemById,
   resolveDisplayValue,
   sanitizeCmsConfigForSave,
@@ -59,7 +60,7 @@ test('validateSupabaseAdminEmailInput authorizes only owner email and normalizes
 });
 
 test('isSafeUrl blocks javascript and data URIs while allowing https and relative paths', () => {
-  assert.equal(isSafeUrl('https://www.fiverr.com/s/L3vp4z7'), true);
+  assert.equal(isSafeUrl('https://www.fiverr.com/s/WeovgYd'), true);
   assert.equal(isSafeUrl('/assets/aistudio/cv.pdf'), true);
   assert.equal(isSafeUrl('mailto:raqkibrony@gmail.com'), true);
   assert.equal(isSafeUrl('javascript:alert(1)'), false);
@@ -77,7 +78,7 @@ test('sanitizeCmsConfigForSave clamps oversized strings, strips bad URLs, and se
 
   const sanitized = sanitizeCmsConfigForSave(draft, 'uid_123');
   assert.equal(sanitized.hero.greetingName.length, 80);
-  assert.equal(sanitized.hero.fiverrUrl, 'https://www.fiverr.com/s/L3vp4z7');
+  assert.equal(sanitized.hero.fiverrUrl, 'https://www.fiverr.com/s/WeovgYd');
   assert.equal(sanitized.codingTechnologies[0].level, 100);
   assert.equal(sanitized.fiverrGigs[0].tiers.standard.price, 50000);
   assert.equal(sanitized.fiverrGigs[0].tiers.basic.deliveryDays, 1);
@@ -97,7 +98,7 @@ test('mergeWithDefaultCmsConfig safely hydrates partial remote payloads and upgr
     },
   });
   assert.equal(merged.hero.greetingName, 'RAKIB PRO!');
-  assert.equal(merged.hero.fiverrUrl, 'https://www.fiverr.com/s/L3vp4z7');
+  assert.equal(merged.hero.fiverrUrl, 'https://www.fiverr.com/s/WeovgYd');
   assert.ok(
     merged.contactInfo.socials.some((s) => s.href === 'https://www.behance.net/mdrony202')
   );
@@ -157,4 +158,29 @@ test('sanitizeCmsConfigForSave preserves and sanitizes SEO metadata safely', () 
   assert.equal(sanitized.seo.siteTitle, 'Custom SEO Portfolio Title');
   assert.equal(sanitized.seo.ogImageUrl, draft.hero.portraitUrl);
   assert.equal(sanitized.seo.canonicalUrl, 'https://rhportfolio.vercel.app/');
+});
+
+test('normalizeFiverrUrl upgrades bare URLs, adds missing https protocol, and propagates hero Fiverr link', () => {
+  const fallback = 'https://www.fiverr.com/s/WeovgYd';
+  assert.equal(normalizeFiverrUrl('fiverr.com/rakib_dev', fallback), 'https://fiverr.com/rakib_dev');
+  assert.equal(
+    normalizeFiverrUrl('www.fiverr.com/rakib_dev', fallback),
+    'https://www.fiverr.com/rakib_dev'
+  );
+  assert.equal(normalizeFiverrUrl('https://www.fiverr.com/', fallback), fallback);
+  assert.equal(normalizeFiverrUrl('javascript:alert(1)', fallback), fallback);
+
+  const merged = mergeWithDefaultCmsConfig({
+    hero: { fiverrUrl: 'www.fiverr.com/rakib_custom_profile' },
+    fiverrGigs: [
+      { ...getDefaultCmsConfig().fiverrGigs[0], fiverrUrl: fallback },
+      { ...getDefaultCmsConfig().fiverrGigs[1], fiverrUrl: 'https://www.fiverr.com/rakib_custom_profile/custom-gig' },
+    ],
+  });
+  assert.equal(merged.hero.fiverrUrl, 'https://www.fiverr.com/rakib_custom_profile');
+  assert.equal(merged.fiverrGigs[0].fiverrUrl, 'https://www.fiverr.com/rakib_custom_profile');
+  assert.equal(
+    merged.fiverrGigs[1].fiverrUrl,
+    'https://www.fiverr.com/rakib_custom_profile/custom-gig'
+  );
 });

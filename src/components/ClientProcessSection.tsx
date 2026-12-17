@@ -17,6 +17,13 @@ import {
 } from '../data/portfolioData';
 import { getProcessStepById } from '../utils/portfolioLogic';
 import { useLanguage } from '../context/LanguageContext';
+import LottiePlayer from './LottiePlayer';
+import {
+  codingStudioLottie,
+  launchRocketLottie,
+  speedGaugeLottie,
+  wireframeLayoutLottie,
+} from '../data/lottieAnimations';
 
 interface ClientProcessSectionProps {
   onNavigate: (sectionId: SectionId) => void;
@@ -116,17 +123,34 @@ export default function ClientProcessSection({ onNavigate }: ClientProcessSectio
           >
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
               <div className="lg:col-span-7 space-y-5">
-                <div className="space-y-2">
-                  <p className="text-xs font-mono font-bold text-[#C4145F]">
-                    {activeStep.number} · {localizedStep.timing}
-                  </p>
-                  <h3 className="font-display text-2xl font-bold text-slate-950">
-                    {localizedStep.title}
-                  </h3>
-                  <p className="text-sm sm:text-[15px] leading-relaxed text-slate-700">
-                    {localizedStep.summary}
-                  </p>
+                <div className="flex items-start justify-between gap-4">
+                  <div className="space-y-2">
+                    <p className="text-xs font-mono font-bold text-[#C4145F]">
+                      {activeStep.number} · {localizedStep.timing}
+                    </p>
+                    <h3 className="font-display text-2xl font-bold text-slate-950">
+                      {localizedStep.title}
+                    </h3>
+                  </div>
+                  <div className="shrink-0 rounded-2xl border border-slate-200/90 bg-white p-2 shadow-xs">
+                    <LottiePlayer
+                      key={activeStep.id}
+                      animationData={
+                        activeStep.id === 'staging'
+                          ? codingStudioLottie
+                          : activeStep.id === 'optimization'
+                            ? speedGaugeLottie
+                            : activeStep.id === 'launch'
+                              ? launchRocketLottie
+                              : wireframeLayoutLottie
+                      }
+                      className="h-24 w-24 sm:h-28 sm:w-28"
+                    />
+                  </div>
                 </div>
+                <p className="text-sm sm:text-[15px] leading-relaxed text-slate-700">
+                  {localizedStep.summary}
+                </p>
 
                 <div className="pt-2">
                   <button

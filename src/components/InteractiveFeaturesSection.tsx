@@ -8,7 +8,6 @@ import {
   ChevronUp,
   Clock,
   ExternalLink,
-  Gauge,
   HelpCircle,
   Minus,
   Plus,
@@ -22,6 +21,8 @@ import {
 } from '../data/portfolioData';
 import { calculateProjectEstimate, formatDeliveryLabel, formatUsdPrice } from '../utils/portfolioLogic';
 import { useLanguage } from '../context/LanguageContext';
+import LottiePlayer from './LottiePlayer';
+import { speedGaugeLottie } from '../data/lottieAnimations';
 import { useCms } from '../context/CmsContext';
 
 interface InteractiveFeaturesSectionProps {
@@ -343,10 +344,14 @@ export default function InteractiveFeaturesSection({
           {/* Speed Before / After Comparison */}
           <div className="lg:col-span-6 rounded-xl border border-slate-200 bg-slate-50 p-6 sm:p-8 space-y-6 shadow-xs edge-lighting-card edge-lighting-card-soft">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-200 pb-4">
-              <div className="flex items-center gap-2.5">
-                <span className="flex h-9 w-9 items-center justify-center rounded-md bg-[#E21B70]/10 text-[#C4145F]">
-                  <Gauge className="h-5 w-5" aria-hidden="true" />
-                </span>
+              <div className="flex items-center gap-3">
+                <div className="flex h-16 w-16 shrink-0 items-center justify-center rounded-xl border border-slate-200 bg-white p-1 shadow-2xs">
+                  <LottiePlayer
+                    animationData={speedGaugeLottie}
+                    speed={speedMode === 'after' ? 1 : 0.45}
+                    className="h-14 w-14"
+                  />
+                </div>
                 <div>
                   <p className="text-[11px] font-bold uppercase tracking-wider text-[#C4145F]">
                     {t.estimator.speedKicker}

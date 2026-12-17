@@ -1,10 +1,12 @@
 import { useEffect, useState } from 'react';
 import { motion } from 'motion/react';
-import { ArrowDownRight, ExternalLink, Sparkles } from 'lucide-react';
+import { ArrowDownRight, ExternalLink } from 'lucide-react';
 import { SectionId } from '../data/portfolioData';
 import { useLanguage } from '../context/LanguageContext';
 import { useCms } from '../context/CmsContext';
 import { resolveDisplayValue } from '../utils/cmsLogic';
+import LottiePlayer from './LottiePlayer';
+import { codingStudioLottie } from '../data/lottieAnimations';
 
 interface HeroSectionProps {
   onNavigate: (sectionId: SectionId) => void;
@@ -107,11 +109,6 @@ export default function HeroSection({ onNavigate }: HeroSectionProps) {
         <path d="M90 390 L165 445 L110 510 L185 570" stroke="#CBD5E1" strokeWidth="1.5" />
       </svg>
 
-      {/* Subtle brand geometric stars */}
-      <div aria-hidden="true" className="pointer-events-none absolute left-[46%] top-12 hidden lg:block text-[#E21B70]/70">
-        <Sparkles className="h-5 w-5" />
-      </div>
-
       <div className="relative z-10 mx-auto w-full max-w-6xl space-y-12">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-8 items-center">
           {/* Left Copy Column */}
@@ -121,9 +118,17 @@ export default function HeroSection({ onNavigate }: HeroSectionProps) {
             transition={{ duration: 0.45, ease: [0.16, 1, 0.3, 1] }}
             className="lg:col-span-7 space-y-6"
           >
-            <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[#E21B70]">
-              {kicker}
-            </p>
+            <div className="flex items-center gap-3.5">
+              <div className="flex h-14 w-14 sm:h-16 sm:w-16 shrink-0 items-center justify-center rounded-xl border border-slate-200/90 bg-white p-1 shadow-xs">
+                <LottiePlayer
+                  animationData={codingStudioLottie}
+                  className="h-12 w-12 sm:h-14 sm:w-14"
+                />
+              </div>
+              <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[#E21B70]">
+                {kicker}
+              </p>
+            </div>
 
             <h1 className="font-display text-4xl sm:text-5xl xl:text-[52px] font-extrabold leading-[1.15] tracking-tight text-slate-950 [text-wrap:balance]">
               {greetingPrefix}
@@ -150,6 +155,7 @@ export default function HeroSection({ onNavigate }: HeroSectionProps) {
                 href={config.hero.fiverrUrl}
                 target="_blank"
                 rel="noopener noreferrer"
+                data-testid="hero-hire-fiverr-btn"
                 className="inline-flex items-center gap-2 rounded-md bg-[#E21B70] px-6 py-3.5 text-sm font-bold text-white hover:bg-[#C4145F] transition-colors whitespace-nowrap shrink-0 shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E21B70]"
               >
                 <span>{hireCta}</span>
