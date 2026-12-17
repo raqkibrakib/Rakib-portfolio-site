@@ -62,7 +62,7 @@ export default function ServicesSection({
         >
           <div
             aria-hidden="true"
-            className="absolute -top-5 left-7 sm:left-10 flex h-10 w-10 items-center justify-center rounded-md bg-[#E21B70] text-white shadow-lg"
+            className="absolute -top-5 left-7 sm:left-10 z-10 flex h-10 w-10 items-center justify-center rounded-md bg-[#E21B70] text-white shadow-lg"
           >
             <Check className="h-5 w-5 stroke-[2.75]" />
           </div>
@@ -110,7 +110,7 @@ export default function ServicesSection({
                   whileHover={{ y: -3 }}
                   whileTap={{ scale: 0.99 }}
                   onClick={() => onSelectService(service)}
-                  className="group flex flex-col justify-between text-left rounded-lg border border-slate-200 bg-white p-5 hover:border-[#E21B70]/60 hover:bg-[#FDF2F7]/30 transition-colors duration-150 shadow-2xs hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E21B70]"
+                  className="group flex flex-col justify-between text-left rounded-lg border border-slate-200 bg-white p-5 hover:border-[#E21B70]/60 hover:bg-[#FDF2F7]/30 transition-colors duration-150 shadow-2xs hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E21B70] edge-lighting-card"
                 >
                   <div className="space-y-2.5">
                     <div className="flex items-start justify-between gap-3">

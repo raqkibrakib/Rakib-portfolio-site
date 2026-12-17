@@ -55,8 +55,19 @@ test('filterPortfolioProjects returns all projects for All and filters by catego
   assert.equal(woo[0].category, 'WooCommerce');
 
   const restaurant = filterPortfolioProjects(PORTFOLIO_PROJECTS, 'Restaurant');
-  assert.equal(restaurant.length, 1);
-  assert.equal(restaurant[0].category, 'Restaurant');
+  assert.equal(restaurant.length, 2);
+  assert.ok(restaurant.every((project) => project.category === 'Restaurant'));
+  assert.ok(restaurant.some((project) => project.id === 'proj-foodron-bd'));
+
+  const business = filterPortfolioProjects(PORTFOLIO_PROJECTS, 'Business');
+  assert.equal(business.length, 2);
+  assert.ok(business.every((project) => project.category === 'Business'));
+  assert.ok(business.some((project) => project.id === 'proj-bazarbd-tracker'));
+
+  const landing = filterPortfolioProjects(PORTFOLIO_PROJECTS, 'Landing Page');
+  assert.equal(landing.length, 2);
+  assert.ok(landing.every((project) => project.category === 'Landing Page'));
+  assert.ok(landing.some((project) => project.id === 'proj-clientvault-app'));
 });
 
 test('getGigTierDetails returns the selected tier pricing and deliverables', () => {

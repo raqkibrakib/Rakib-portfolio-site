@@ -27,7 +27,7 @@ test('validateNotifyPayload accepts valid client inquiry with full package snaps
       revisions: 'Unlimited Revisions',
       summary: '4-5 Elegant Pages, HD Graphics, Contact Form, Blog & Starter Store Setup',
       included: ['4-5 custom responsive pages', 'Stripe / PayPal payment setup'],
-      fiverrUrl: 'https://www.fiverr.com/rakib_wp_expert',
+      fiverrUrl: 'https://www.fiverr.com/s/L3vp4z7',
     },
   });
 

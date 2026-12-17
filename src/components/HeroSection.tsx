@@ -189,13 +189,15 @@ export default function HeroSection({ onNavigate }: HeroSectionProps) {
                 aria-hidden="true"
                 className="animate-float-gentle absolute -top-3 -right-3 bottom-3 left-8 bg-[#E21B70] rounded-sm opacity-95"
               />
-              <div className="relative h-full w-full overflow-hidden rounded-sm border border-[#E21B70]/40 bg-slate-100 shadow-xl">
-                <img
-                  src={config.hero.portraitUrl}
-                  alt="Rakib Hossain — WordPress Website Designer & Elementor Expert"
-                  referrerPolicy="no-referrer"
-                  className="h-full w-full object-cover object-top transition-transform duration-500 hover:scale-[1.02]"
-                />
+              <div className="relative z-10 h-full w-full rounded-md border border-[#E21B70]/40 bg-slate-100 shadow-xl edge-lighting-image">
+                <div className="h-full w-full overflow-hidden rounded-[inherit]">
+                  <img
+                    src={config.hero.portraitUrl}
+                    alt="Rakib Hossain — WordPress Website Designer & Elementor Expert"
+                    referrerPolicy="no-referrer"
+                    className="h-full w-full object-cover object-top transition-transform duration-500 hover:scale-[1.02]"
+                  />
+                </div>
               </div>
             </div>
           </motion.div>

@@ -2,6 +2,7 @@ import { useEffect } from 'react';
 import { CheckCircle2, ExternalLink, X } from 'lucide-react';
 import { PortfolioProject } from '../data/portfolioData';
 import { useLanguage } from '../context/LanguageContext';
+import StudioMockupFrame from './StudioMockupFrame';
 
 interface ProjectModalProps {
   project: PortfolioProject | null;
@@ -10,7 +11,7 @@ interface ProjectModalProps {
 }
 
 export default function ProjectModal({ project, onClose, onInquireProject }: ProjectModalProps) {
-  const { t } = useLanguage();
+  const { lang, t } = useLanguage();
 
   useEffect(() => {
     if (!project) return;
@@ -67,37 +68,45 @@ export default function ProjectModal({ project, onClose, onInquireProject }: Pro
         </div>
 
         <div className="p-6 space-y-6">
-          <div className="overflow-hidden rounded-lg border border-slate-200 bg-slate-100 aspect-[16/10]">
-            {project.imageUrl ? (
-              <img
-                src={project.imageUrl}
-                alt={project.title}
-                referrerPolicy="no-referrer"
-                className="h-full w-full object-cover"
-              />
-            ) : (
-              <div className="h-full w-full p-6 sm:p-8 bg-gradient-to-br from-[#3B0A22] via-[#140F1C] to-slate-900 flex flex-col justify-between">
-                <div className="flex items-center justify-between text-xs text-pink-200 font-mono">
-                  <span>WILDGUARD FOUNDATION</span>
-                  <span>ELEMENTOR PRO · FIGMA TO WP</span>
+          <div className="rounded-lg border border-slate-200 bg-slate-100 aspect-[16/10] edge-lighting-image">
+            <div className="h-full w-full overflow-hidden rounded-[inherit]">
+              {project.imageUrl && project.id === 'proj-clientvault-app' ? (
+                <StudioMockupFrame
+                  imageUrl={project.imageUrl}
+                  alt={project.title}
+                  domainLabel="client-vault-lestest-1.vercel.app"
+                />
+              ) : project.imageUrl ? (
+                <img
+                  src={project.imageUrl}
+                  alt={project.title}
+                  referrerPolicy="no-referrer"
+                  className="h-full w-full object-cover"
+                />
+              ) : (
+                <div className="h-full w-full p-6 sm:p-8 bg-gradient-to-br from-[#3B0A22] via-[#140F1C] to-slate-900 flex flex-col justify-between">
+                  <div className="flex items-center justify-between text-xs text-pink-200 font-mono">
+                    <span>WILDGUARD FOUNDATION</span>
+                    <span>ELEMENTOR PRO · FIGMA TO WP</span>
+                  </div>
+                  <div className="space-y-3 max-w-lg">
+                    <p className="font-display text-2xl sm:text-3xl font-bold text-white leading-tight">
+                      Protecting Endangered Habitats Through Digital Storytelling
+                    </p>
+                    <p className="text-sm text-slate-300">
+                      Custom WordPress campaign hub featuring interactive impact metrics, recurring
+                      donor checkout, and 98/100 mobile Lighthouse performance.
+                    </p>
+                  </div>
+                  <div className="flex items-center gap-4 text-xs text-slate-300">
+                    <span className="rounded bg-[#E21B70] px-3 py-1.5 font-bold text-white">
+                      Donate Now
+                    </span>
+                    <span>+4.8% Conversion Rate</span>
+                  </div>
                 </div>
-                <div className="space-y-3 max-w-lg">
-                  <p className="font-display text-2xl sm:text-3xl font-bold text-white leading-tight">
-                    Protecting Endangered Habitats Through Digital Storytelling
-                  </p>
-                  <p className="text-sm text-slate-300">
-                    Custom WordPress campaign hub featuring interactive impact metrics, recurring
-                    donor checkout, and 98/100 mobile Lighthouse performance.
-                  </p>
-                </div>
-                <div className="flex items-center gap-4 text-xs text-slate-300">
-                  <span className="rounded bg-[#E21B70] px-3 py-1.5 font-bold text-white">
-                    Donate Now
-                  </span>
-                  <span>+4.8% Conversion Rate</span>
-                </div>
-              </div>
-            )}
+              )}
+            </div>
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-12 gap-6">
@@ -185,9 +194,16 @@ export default function ProjectModal({ project, onClose, onInquireProject }: Pro
                   href={project.liveUrl}
                   target="_blank"
                   rel="noopener noreferrer"
+                  data-testid="project-modal-live-link"
                   className="inline-flex w-full items-center justify-center gap-1.5 rounded-md border border-slate-300 bg-white px-4 py-2.5 text-xs font-semibold text-slate-800 hover:border-[#E21B70] hover:text-[#E21B70] transition-colors"
                 >
-                  <span>{t.portfolio.modal.orderFiverr}</span>
+                  <span>
+                    {project.liveUrl.toLowerCase().includes('fiverr.com')
+                      ? t.portfolio.modal.orderFiverr
+                      : lang === 'bn'
+                        ? 'লাইভ ওয়েবসাইট দেখুন'
+                        : 'Visit Live Website'}
+                  </span>
                   <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
                 </a>
               </div>

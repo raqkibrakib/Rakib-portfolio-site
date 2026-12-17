@@ -19,6 +19,7 @@ import {
   PortfolioCategory,
   PortfolioProject,
 } from '../data/portfolioData';
+import StudioMockupFrame from './StudioMockupFrame';
 import {
   SelectedPackageSnapshot,
   buildPackageInquiryPrefill,
@@ -131,8 +132,16 @@ export default function PortfolioSection({
         {/* Portfolio Grid */}
         <motion.div layout className="grid grid-cols-1 md:grid-cols-6 gap-6">
           {filteredProjects.map((project, index) => {
-            const isTopPair = selectedCategory === 'All' && index < 2;
-            const spanClass = isTopPair ? 'md:col-span-3' : 'md:col-span-2';
+            const total = filteredProjects.length;
+            let isTwoColCard = false;
+            if (total <= 2 || total === 4 || total === 6) {
+              isTwoColCard = true;
+            } else if (total % 3 === 1) {
+              isTwoColCard = index < 2 || index >= total - 2;
+            } else if (total % 3 === 2) {
+              isTwoColCard = index < 2;
+            }
+            const spanClass = isTwoColCard ? 'md:col-span-3' : 'md:col-span-2';
 
             return (
               <motion.button
@@ -150,10 +159,19 @@ export default function PortfolioSection({
                 whileHover={{ y: -4 }}
                 whileTap={{ scale: 0.99 }}
                 onClick={() => onOpenProject(project)}
-                className={`${spanClass} group relative text-left rounded-xl border border-slate-200 bg-white overflow-hidden shadow-xs hover:border-[#E21B70]/60 hover:shadow-lg transition-shadow focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E21B70]`}
+                className={`${spanClass} group relative text-left rounded-xl border border-slate-200 bg-white shadow-xs hover:border-[#E21B70]/60 hover:shadow-lg transition-shadow focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E21B70] edge-lighting-card`}
               >
+                <div className="w-full overflow-hidden rounded-[calc(0.75rem-1px)]">
                 <div className="relative aspect-[16/10] w-full overflow-hidden bg-slate-100">
-                  {project.imageUrl ? (
+                  {project.imageUrl && project.id === 'proj-clientvault-app' ? (
+                    <div className="h-full w-full transition-transform duration-300 group-hover:scale-[1.03]">
+                      <StudioMockupFrame
+                        imageUrl={project.imageUrl}
+                        alt={project.title}
+                        domainLabel="client-vault-lestest-1.vercel.app"
+                      />
+                    </div>
+                  ) : project.imageUrl ? (
                     <img
                       src={project.imageUrl}
                       alt={project.title}
@@ -201,10 +219,30 @@ export default function PortfolioSection({
                     {project.loadSpeed}
                   </span>
                 </div>
+                </div>
               </motion.button>
             );
           })}
         </motion.div>
+
+        <div className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-slate-200 bg-slate-50 px-5 py-4 edge-lighting-card edge-lighting-card-soft">
+          <p className="text-xs sm:text-sm text-slate-700">
+            <strong className="text-slate-950">Behance Showcase:</strong> Explore additional UI/UX,
+            landing page &amp; WordPress case studies directly on Behance.
+          </p>
+          <a
+            href={
+              config.contactInfo.socials.find((s) => s.label.toLowerCase().includes('behance'))
+                ?.href || 'https://www.behance.net/mdrony202'
+            }
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex items-center gap-2 rounded-md bg-[#1769FF] px-4 py-2 text-xs font-bold text-white hover:bg-[#0050E0] transition-colors whitespace-nowrap shrink-0"
+          >
+            <span>View Behance Profile</span>
+            <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
+          </a>
+        </div>
       </div>
 
       {/* Part B: Full-Width Brand Outlined-Text Marquee Ribbon */}
@@ -272,27 +310,30 @@ export default function PortfolioSection({
                   ease: [0.16, 1, 0.3, 1],
                 }}
                 whileHover={{ y: -4 }}
-                className="group bg-white text-slate-900 rounded-2xl border border-slate-200 shadow-sm hover:shadow-xl hover:shadow-slate-200/70 hover:border-slate-300 transition-shadow duration-200 overflow-hidden flex flex-col h-full"
+                className="group bg-white text-slate-900 rounded-2xl border border-slate-200 shadow-sm hover:shadow-xl hover:shadow-slate-200/70 hover:border-slate-300 transition-shadow duration-200 flex flex-col h-full edge-lighting-card"
               >
+                <div className="flex flex-1 flex-col overflow-hidden rounded-[calc(1rem-1px)]">
                 {/* Media-First Framed Banner */}
                 <div className="p-3 pb-0">
                   <button
                     type="button"
                     onClick={() => setPreviewGig(gig)}
                     aria-label={`${t.portfolio.enlargeLabel}: ${gig.title}`}
-                    className="group/banner relative block w-full overflow-hidden rounded-xl border border-slate-200/80 bg-slate-100 aspect-[16/10] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E21B70]"
+                    className="group/banner relative block w-full rounded-xl border border-slate-200/80 bg-slate-100 aspect-[16/10] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E21B70] edge-lighting-image"
                   >
-                    <img
-                      src={gig.previewImageUrl}
-                      alt={`${gig.title} Fiverr gig banner`}
-                      loading="lazy"
-                      referrerPolicy="no-referrer"
-                      className="h-full w-full object-cover transition-transform duration-300 group-hover/banner:scale-[1.03]"
-                    />
-                    <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-slate-950/20 via-transparent to-transparent opacity-0 group-hover/banner:opacity-100 transition-opacity" />
-                    <span className="absolute top-3 right-3 inline-flex h-8 w-8 items-center justify-center rounded-lg bg-white/95 text-slate-900 shadow-sm backdrop-blur-sm group-hover/banner:bg-[#E21B70] group-hover/banner:text-white transition-colors">
-                      <Maximize2 className="h-4 w-4" aria-hidden="true" />
-                    </span>
+                    <div className="relative h-full w-full overflow-hidden rounded-[inherit]">
+                      <img
+                        src={gig.previewImageUrl}
+                        alt={`${gig.title} Fiverr gig banner`}
+                        loading="lazy"
+                        referrerPolicy="no-referrer"
+                        className="h-full w-full object-cover transition-transform duration-300 group-hover/banner:scale-[1.03]"
+                      />
+                      <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-slate-950/20 via-transparent to-transparent opacity-0 group-hover/banner:opacity-100 transition-opacity" />
+                      <span className="absolute top-3 right-3 inline-flex h-8 w-8 items-center justify-center rounded-lg bg-white/95 text-slate-900 shadow-sm backdrop-blur-sm group-hover/banner:bg-[#E21B70] group-hover/banner:text-white transition-colors">
+                        <Maximize2 className="h-4 w-4" aria-hidden="true" />
+                      </span>
+                    </div>
                   </button>
                 </div>
 
@@ -454,6 +495,7 @@ export default function PortfolioSection({
                     </a>
                   </div>
                 </div>
+                </div>
               </motion.article>
             );
           })}
@@ -498,13 +540,17 @@ export default function PortfolioSection({
                   <X className="h-4 w-4" aria-hidden="true" />
                 </button>
               </div>
-              <div className="bg-slate-100 p-2 sm:p-4">
-                <img
-                  src={previewGig.previewImageUrl}
-                  alt={previewGig.title}
-                  referrerPolicy="no-referrer"
-                  className="w-full max-h-[75vh] object-contain rounded"
-                />
+              <div className="bg-slate-100 p-3 sm:p-5">
+                <div className="rounded-lg edge-lighting-image">
+                  <div className="overflow-hidden rounded-[inherit]">
+                    <img
+                      src={previewGig.previewImageUrl}
+                      alt={previewGig.title}
+                      referrerPolicy="no-referrer"
+                      className="w-full max-h-[75vh] object-contain"
+                    />
+                  </div>
+                </div>
               </div>
             </motion.div>
           </motion.div>

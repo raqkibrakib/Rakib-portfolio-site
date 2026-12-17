@@ -133,14 +133,15 @@ export default function ServicePackagesGrid({ onSelectPackage }: ServicePackages
                 ease: [0.16, 1, 0.3, 1],
               }}
               whileHover={{ y: -4 }}
-                className={`flex flex-col justify-between rounded-2xl overflow-hidden transition-shadow duration-200 ${
+                className={`flex flex-col rounded-2xl transition-shadow duration-200 edge-lighting-card ${
                   isStandard
-                    ? 'border-2 border-[#E21B70] bg-white shadow-lg shadow-[#E21B70]/10 hover:shadow-xl hover:shadow-[#E21B70]/15'
+                    ? 'border border-[#E21B70] bg-white shadow-lg shadow-[#E21B70]/10 hover:shadow-xl hover:shadow-[#E21B70]/15 edge-lighting-card-featured'
                     : isPremium
-                      ? 'border border-slate-200 bg-slate-50/75 shadow-xs hover:shadow-lg hover:border-slate-300'
+                      ? 'border border-slate-200 bg-slate-50/75 shadow-xs hover:shadow-lg hover:border-slate-300 edge-lighting-card-soft'
                       : 'border border-slate-200 bg-white shadow-xs hover:shadow-lg hover:border-slate-300'
                 }`}
               >
+                <div className="flex flex-1 flex-col justify-between overflow-hidden rounded-[calc(1rem-1px)]">
                 {/* Integrated Top Architectural Strip (Zero Floating Pills) */}
                 {isStandard ? (
                   <div className="bg-[#E21B70] text-white px-7 py-2.5 flex items-center justify-between text-[11px] font-bold uppercase tracking-[0.16em]">
@@ -255,13 +256,14 @@ export default function ServicePackagesGrid({ onSelectPackage }: ServicePackages
                     <ExternalLink className="h-3 w-3" aria-hidden="true" />
                   </a>
                 </div>
+                </div>
               </motion.article>
             );
           })}
       </motion.div>
 
       {/* Bottom Assurance & Budget Estimator Link Strip */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-xl border border-slate-200 bg-slate-50 px-6 py-4 text-xs text-slate-600">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-xl border border-slate-200 bg-slate-50 px-6 py-4 text-xs text-slate-600 edge-lighting-card edge-lighting-card-soft">
         <span>{t.services.packageAssurance}</span>
         <a
           href="#estimator"

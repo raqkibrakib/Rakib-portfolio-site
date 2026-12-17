@@ -1,17 +1,22 @@
 import { useEffect, useState } from 'react';
 import {
   AlertCircle,
+  ArrowDown,
+  ArrowUp,
   CheckCircle2,
   ExternalLink,
+  Globe,
   Inbox,
   Lock,
   LogIn,
   LogOut,
   Mail,
+  Pencil,
   Plus,
   RefreshCw,
   RotateCcw,
   Save,
+  Search,
   ShieldCheck,
   Trash2,
   X,
@@ -27,6 +32,7 @@ import {
   OWNER_ADMIN_EMAIL,
   PortfolioCmsConfig,
   createSafeId,
+  moveArrayItemById,
   removeArrayItemById,
   upsertArrayItem,
 } from '../utils/cmsLogic';
@@ -40,6 +46,7 @@ type AdminTab =
   | 'gigs'
   | 'reviews'
   | 'contact'
+  | 'seo'
   | 'inquiries';
 
 const ADMIN_TABS: { id: AdminTab; label: string }[] = [
@@ -47,10 +54,11 @@ const ADMIN_TABS: { id: AdminTab; label: string }[] = [
   { id: 'about', label: 'About & CV' },
   { id: 'skills', label: 'Coding & Skills' },
   { id: 'services', label: 'Services' },
-  { id: 'projects', label: 'Projects' },
+  { id: 'projects', label: 'Portfolio Projects' },
   { id: 'gigs', label: 'Packages & Gigs' },
   { id: 'reviews', label: 'Reviews & KPIs' },
   { id: 'contact', label: 'Contact & Socials' },
+  { id: 'seo', label: 'SEO & Meta' },
   { id: 'inquiries', label: 'Inquiries Inbox' },
 ];
 
@@ -62,12 +70,24 @@ const PROJECT_CATEGORIES: Exclude<PortfolioCategory, 'All'>[] = [
   'Landing Page',
 ];
 
+const PROJECT_IMAGE_PRESETS: { label: string; value: string }[] = [
+  { label: 'ClientVault Showcase', value: '/assets/aistudio/image_26205fa8.png' },
+  { label: 'BazarBD Studio Mockup', value: '/src/assets/images/portfolio_bazarbd_app_1797410999866.jpg' },
+  { label: 'Foodron BD Studio Mockup', value: '/src/assets/images/portfolio_foodron_bd_1797410779819.jpg' },
+  { label: 'Corporate Business Mockup', value: '/src/assets/images/portfolio_business_site_1797145180101.jpg' },
+  { label: 'WooCommerce Store Mockup', value: '/src/assets/images/portfolio_ecommerce_site_1797145181928.jpg' },
+  { label: 'Restaurant Booking Mockup', value: '/src/assets/images/portfolio_restaurant_site_1797145181982.jpg' },
+  { label: 'Real Estate Directory Mockup', value: '/src/assets/images/portfolio_realestate_site_1797145182895.jpg' },
+  { label: 'WordPress Responsive Showcase', value: '/assets/aistudio/wordpress-website_3e5e4532.jpg' },
+];
+
 const TECH_CATEGORIES: CodingTechCategory[] = ['Frontend', 'Backend & DB', 'CMS & Tooling'];
 
 export default function AdminDashboardModal() {
   const {
     backendMode,
     config,
+    defaultConfig,
     authReady,
     user,
     isAdmin,
@@ -99,6 +119,7 @@ export default function AdminDashboardModal() {
   const [adminPassword, setAdminPassword] = useState('');
   const [activeTab, setActiveTab] = useState<AdminTab>('hero');
   const [draft, setDraft] = useState<PortfolioCmsConfig>(config);
+  const [expandedProjectId, setExpandedProjectId] = useState<string | null>(null);
   const [feedback, setFeedback] = useState<{ type: 'success' | 'error'; text: string } | null>(
     null
   );
@@ -124,6 +145,7 @@ export default function AdminDashboardModal() {
   useEffect(() => {
     if (adminOpen) {
       setDraft(config);
+      setExpandedProjectId(null);
       setFeedback(null);
       setConfirmReset(false);
     }
@@ -228,22 +250,42 @@ export default function AdminDashboardModal() {
       category: 'Business' as Exclude<PortfolioCategory, 'All'>,
       client: 'International Client',
       year: '2026',
-      loadSpeed: '97 PageSpeed · 1.1s LCP',
+      loadSpeed: '98 PageSpeed · 1.0s LCP',
       imageUrl: '/src/assets/images/portfolio_business_site_1797145180101.jpg',
       summary: 'Custom website built with responsive architecture and performance optimization.',
       stack: ['WordPress', 'Elementor Pro', 'Tailwind CSS'],
-      outcomes: ['97 mobile PageSpeed score', 'Responsive cross-device UX'],
+      outcomes: [
+        '98 mobile PageSpeed score & sub-second LCP load time',
+        'Responsive desktop, tablet, and mobile experience',
+      ],
       beforeAfter: {
         metricLabel: 'Load Speed & Conversion',
         beforeValue: '4.5s Load',
-        afterValue: '1.1s · +120% Leads',
+        afterValue: '1.0s · +120% Leads',
       },
       liveUrl: draft.hero.fiverrUrl,
     };
     setDraft((prev) => ({
       ...prev,
-      projects: upsertArrayItem(prev.projects, nextProj),
+      projects: [nextProj, ...prev.projects].slice(0, 30),
     }));
+    setExpandedProjectId(nextProj.id);
+  };
+
+  const handleSyncFeaturedProjects = () => {
+    setDraft((prev) => {
+      const existingIds = new Set(prev.projects.map((p) => p.id));
+      const missingDefaults = defaultConfig.projects.filter((p) => !existingIds.has(p.id));
+      if (missingDefaults.length === 0) return prev;
+      return {
+        ...prev,
+        projects: [...missingDefaults, ...prev.projects].slice(0, 30),
+      };
+    });
+    setFeedback({
+      type: 'success',
+      text: 'Synced missing featured projects into your draft. Click Save Changes to publish.',
+    });
   };
 
   const handleAddReview = () => {
@@ -1292,223 +1334,471 @@ export default function AdminDashboardModal() {
               {/* TAB 5: PORTFOLIO PROJECTS */}
               {activeTab === 'projects' && (
                 <div className="space-y-4">
-                  <div className="flex items-center justify-between">
-                    <h3 className="font-display text-base font-bold text-slate-950">
-                      Portfolio Projects ({draft.projects.length}/30)
-                    </h3>
-                    <button
-                      type="button"
-                      onClick={handleAddProject}
-                      className="inline-flex items-center gap-1.5 rounded-md bg-[#E21B70] px-3.5 py-2 text-xs font-bold text-white hover:bg-[#C4145F]"
-                    >
-                      <Plus className="h-3.5 w-3.5" aria-hidden="true" />
-                      <span>Add Project</span>
-                    </button>
+                  <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 pb-3">
+                    <div>
+                      <h3 className="font-display text-base font-bold text-slate-950">
+                        Portfolio Projects ({draft.projects.length}/30)
+                      </h3>
+                      <p className="text-xs text-slate-600">
+                        Add new live sites, click Edit on any card to update mockups, live URLs, and
+                        outcomes, then click Save Changes.
+                      </p>
+                    </div>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={handleSyncFeaturedProjects}
+                        className="inline-flex items-center gap-1.5 rounded-md border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-slate-700 hover:border-[#E21B70] hover:text-[#E21B70]"
+                      >
+                        <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
+                        <span>Sync Featured</span>
+                      </button>
+                      <button
+                        type="button"
+                        data-testid="admin-add-project-btn"
+                        onClick={handleAddProject}
+                        disabled={draft.projects.length >= 30}
+                        className="inline-flex items-center gap-1.5 rounded-md bg-[#E21B70] px-3.5 py-2 text-xs font-bold text-white hover:bg-[#C4145F] disabled:opacity-50"
+                      >
+                        <Plus className="h-3.5 w-3.5" aria-hidden="true" />
+                        <span>Add Project</span>
+                      </button>
+                    </div>
                   </div>
 
-                  <div className="space-y-4">
-                    {draft.projects.map((proj) => (
-                      <div
-                        key={proj.id}
-                        className="rounded-lg border border-slate-200 bg-slate-50 p-4 space-y-3"
-                      >
-                        <div className="flex flex-wrap items-center justify-between gap-2">
-                          <input
-                            type="text"
-                            value={proj.title}
-                            onChange={(e) =>
-                              setDraft((p) => ({
-                                ...p,
-                                projects: upsertArrayItem(p.projects, {
-                                  ...proj,
-                                  title: e.target.value,
-                                }),
-                              }))
-                            }
-                            className="flex-1 min-w-[200px] rounded border border-slate-300 bg-white px-3 py-1.5 text-sm font-bold"
-                          />
-                          <select
-                            value={proj.category}
-                            onChange={(e) =>
-                              setDraft((p) => ({
-                                ...p,
-                                projects: upsertArrayItem(p.projects, {
-                                  ...proj,
-                                  category: e.target.value as Exclude<PortfolioCategory, 'All'>,
-                                }),
-                              }))
-                            }
-                            className="rounded border border-slate-300 bg-white px-2.5 py-1.5 text-xs"
-                          >
-                            {PROJECT_CATEGORIES.map((c) => (
-                              <option key={c} value={c}>
-                                {c}
-                              </option>
-                            ))}
-                          </select>
-                          <button
-                            type="button"
-                            onClick={() =>
-                              setDraft((p) => ({
-                                ...p,
-                                projects: removeArrayItemById(p.projects, proj.id),
-                              }))
-                            }
-                            aria-label={`Delete ${proj.title}`}
-                            className="inline-flex h-8 w-8 items-center justify-center rounded border border-slate-200 bg-white text-slate-500 hover:border-rose-500 hover:text-rose-600"
-                          >
-                            <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
-                          </button>
-                        </div>
+                  <div className="space-y-3">
+                    {draft.projects.map((proj, projIndex) => {
+                      const isExpanded = expandedProjectId === proj.id;
+                      return (
+                        <div
+                          key={proj.id}
+                          className={`rounded-lg border transition-colors ${
+                            isExpanded
+                              ? 'border-[#E21B70]/50 bg-slate-50'
+                              : 'border-slate-200 bg-white hover:border-slate-300'
+                          } p-4 space-y-3.5`}
+                        >
+                          {/* Project Card Summary Row */}
+                          <div className="flex flex-wrap items-center justify-between gap-3">
+                            <div className="flex items-center gap-3 min-w-0 flex-1">
+                              <div className="h-12 w-16 shrink-0 overflow-hidden rounded border border-slate-200 bg-slate-100">
+                                {proj.imageUrl ? (
+                                  <img
+                                    src={proj.imageUrl}
+                                    alt={proj.title}
+                                    referrerPolicy="no-referrer"
+                                    className="h-full w-full object-cover object-top"
+                                  />
+                                ) : (
+                                  <div className="flex h-full w-full items-center justify-center text-[10px] font-bold text-slate-400">
+                                    NO IMG
+                                  </div>
+                                )}
+                              </div>
+                              <div className="min-w-0">
+                                <div className="flex flex-wrap items-center gap-1.5 text-[11px]">
+                                  <span className="rounded bg-[#FDF2F7] px-2 py-0.5 font-bold text-[#C4145F]">
+                                    {proj.category}
+                                  </span>
+                                  <span className="text-slate-500 font-medium">{proj.client}</span>
+                                  <span className="text-slate-400">·</span>
+                                  <span className="font-mono text-slate-500">{proj.year}</span>
+                                </div>
+                                <p className="font-display text-sm font-bold text-slate-950 truncate mt-0.5">
+                                  {proj.title}
+                                </p>
+                                <p className="text-[11px] font-mono text-slate-500 truncate">
+                                  {proj.liveUrl}
+                                </p>
+                              </div>
+                            </div>
 
-                        <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
-                          <input
-                            type="text"
-                            value={proj.client}
-                            onChange={(e) =>
-                              setDraft((p) => ({
-                                ...p,
-                                projects: upsertArrayItem(p.projects, {
-                                  ...proj,
-                                  client: e.target.value,
-                                }),
-                              }))
-                            }
-                            placeholder="Client Name"
-                            className="rounded border border-slate-300 bg-white px-3 py-1.5 text-xs"
-                          />
-                          <input
-                            type="text"
-                            value={proj.year}
-                            onChange={(e) =>
-                              setDraft((p) => ({
-                                ...p,
-                                projects: upsertArrayItem(p.projects, {
-                                  ...proj,
-                                  year: e.target.value,
-                                }),
-                              }))
-                            }
-                            placeholder="Year"
-                            className="rounded border border-slate-300 bg-white px-3 py-1.5 text-xs"
-                          />
-                          <input
-                            type="text"
-                            value={proj.loadSpeed}
-                            onChange={(e) =>
-                              setDraft((p) => ({
-                                ...p,
-                                projects: upsertArrayItem(p.projects, {
-                                  ...proj,
-                                  loadSpeed: e.target.value,
-                                }),
-                              }))
-                            }
-                            placeholder="Speed metric"
-                            className="rounded border border-slate-300 bg-white px-3 py-1.5 text-xs"
-                          />
-                        </div>
+                            <div className="flex items-center gap-1.5">
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  setDraft((p) => ({
+                                    ...p,
+                                    projects: moveArrayItemById(p.projects, proj.id, 'up'),
+                                  }))
+                                }
+                                disabled={projIndex === 0}
+                                aria-label={`Move ${proj.title} up`}
+                                className="inline-flex h-8 w-8 items-center justify-center rounded border border-slate-200 bg-white text-slate-600 hover:border-[#E21B70] hover:text-[#E21B70] disabled:opacity-40"
+                              >
+                                <ArrowUp className="h-3.5 w-3.5" aria-hidden="true" />
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  setDraft((p) => ({
+                                    ...p,
+                                    projects: moveArrayItemById(p.projects, proj.id, 'down'),
+                                  }))
+                                }
+                                disabled={projIndex === draft.projects.length - 1}
+                                aria-label={`Move ${proj.title} down`}
+                                className="inline-flex h-8 w-8 items-center justify-center rounded border border-slate-200 bg-white text-slate-600 hover:border-[#E21B70] hover:text-[#E21B70] disabled:opacity-40"
+                              >
+                                <ArrowDown className="h-3.5 w-3.5" aria-hidden="true" />
+                              </button>
+                              <button
+                                type="button"
+                                data-testid={`admin-edit-project-${proj.id}`}
+                                onClick={() =>
+                                  setExpandedProjectId(isExpanded ? null : proj.id)
+                                }
+                                className={`inline-flex items-center gap-1 rounded border px-2.5 py-1.5 text-xs font-semibold transition-colors ${
+                                  isExpanded
+                                    ? 'border-[#E21B70] bg-[#E21B70] text-white'
+                                    : 'border-slate-300 bg-white text-slate-700 hover:border-[#E21B70] hover:text-[#E21B70]'
+                                }`}
+                              >
+                                <Pencil className="h-3 w-3" aria-hidden="true" />
+                                <span>{isExpanded ? 'Done' : 'Edit'}</span>
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  setDraft((p) => ({
+                                    ...p,
+                                    projects: removeArrayItemById(p.projects, proj.id),
+                                  }))
+                                }
+                                aria-label={`Delete ${proj.title}`}
+                                className="inline-flex h-8 w-8 items-center justify-center rounded border border-slate-200 bg-white text-slate-500 hover:border-rose-500 hover:text-rose-600"
+                              >
+                                <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                              </button>
+                            </div>
+                          </div>
 
-                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                          <input
-                            type="text"
-                            value={proj.imageUrl ?? ''}
-                            onChange={(e) =>
-                              setDraft((p) => ({
-                                ...p,
-                                projects: upsertArrayItem(p.projects, {
-                                  ...proj,
-                                  imageUrl: e.target.value || null,
-                                }),
-                              }))
-                            }
-                            placeholder="Image URL (optional)"
-                            className="rounded border border-slate-300 bg-white px-3 py-1.5 text-xs"
-                          />
-                          <input
-                            type="text"
-                            value={proj.stack.join(', ')}
-                            onChange={(e) =>
-                              setDraft((p) => ({
-                                ...p,
-                                projects: upsertArrayItem(p.projects, {
-                                  ...proj,
-                                  stack: e.target.value
-                                    .split(',')
-                                    .map((s) => s.trim())
-                                    .filter(Boolean),
-                                }),
-                              }))
-                            }
-                            placeholder="Tech Stack (comma-separated)"
-                            className="rounded border border-slate-300 bg-white px-3 py-1.5 text-xs"
-                          />
-                        </div>
+                          {/* Expanded Project Editor */}
+                          {isExpanded && (
+                            <div className="pt-3 border-t border-slate-200 space-y-3.5">
+                              <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+                                <div className="md:col-span-2">
+                                  <label className="block text-[11px] font-bold text-slate-700 mb-1">
+                                    Project Title
+                                  </label>
+                                  <input
+                                    type="text"
+                                    value={proj.title}
+                                    onChange={(e) =>
+                                      setDraft((p) => ({
+                                        ...p,
+                                        projects: upsertArrayItem(p.projects, {
+                                          ...proj,
+                                          title: e.target.value,
+                                        }),
+                                      }))
+                                    }
+                                    className="w-full rounded border border-slate-300 bg-white px-3 py-1.5 text-xs font-bold"
+                                  />
+                                </div>
+                                <div>
+                                  <label className="block text-[11px] font-bold text-slate-700 mb-1">
+                                    Category
+                                  </label>
+                                  <select
+                                    value={proj.category}
+                                    onChange={(e) =>
+                                      setDraft((p) => ({
+                                        ...p,
+                                        projects: upsertArrayItem(p.projects, {
+                                          ...proj,
+                                          category: e.target.value as Exclude<
+                                            PortfolioCategory,
+                                            'All'
+                                          >,
+                                        }),
+                                      }))
+                                    }
+                                    className="w-full rounded border border-slate-300 bg-white px-2.5 py-1.5 text-xs"
+                                  >
+                                    {PROJECT_CATEGORIES.map((c) => (
+                                      <option key={c} value={c}>
+                                        {c}
+                                      </option>
+                                    ))}
+                                  </select>
+                                </div>
+                              </div>
 
-                        <textarea
-                          rows={2}
-                          value={proj.summary}
-                          onChange={(e) =>
-                            setDraft((p) => ({
-                              ...p,
-                              projects: upsertArrayItem(p.projects, {
-                                ...proj,
-                                summary: e.target.value,
-                              }),
-                            }))
-                          }
-                          className="w-full rounded border border-slate-300 bg-white px-3 py-1.5 text-xs"
-                        />
+                              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                                <div>
+                                  <label className="block text-[11px] font-bold text-slate-700 mb-1">
+                                    Client / Brand Name
+                                  </label>
+                                  <input
+                                    type="text"
+                                    value={proj.client}
+                                    onChange={(e) =>
+                                      setDraft((p) => ({
+                                        ...p,
+                                        projects: upsertArrayItem(p.projects, {
+                                          ...proj,
+                                          client: e.target.value,
+                                        }),
+                                      }))
+                                    }
+                                    placeholder="Client Name"
+                                    className="w-full rounded border border-slate-300 bg-white px-3 py-1.5 text-xs"
+                                  />
+                                </div>
+                                <div>
+                                  <label className="block text-[11px] font-bold text-slate-700 mb-1">
+                                    Year
+                                  </label>
+                                  <input
+                                    type="text"
+                                    value={proj.year}
+                                    onChange={(e) =>
+                                      setDraft((p) => ({
+                                        ...p,
+                                        projects: upsertArrayItem(p.projects, {
+                                          ...proj,
+                                          year: e.target.value,
+                                        }),
+                                      }))
+                                    }
+                                    placeholder="2026"
+                                    className="w-full rounded border border-slate-300 bg-white px-3 py-1.5 text-xs"
+                                  />
+                                </div>
+                                <div>
+                                  <label className="block text-[11px] font-bold text-slate-700 mb-1">
+                                    Speed Badge
+                                  </label>
+                                  <input
+                                    type="text"
+                                    value={proj.loadSpeed}
+                                    onChange={(e) =>
+                                      setDraft((p) => ({
+                                        ...p,
+                                        projects: upsertArrayItem(p.projects, {
+                                          ...proj,
+                                          loadSpeed: e.target.value,
+                                        }),
+                                      }))
+                                    }
+                                    placeholder="98 PageSpeed · 1.0s LCP"
+                                    className="w-full rounded border border-slate-300 bg-white px-3 py-1.5 text-xs"
+                                  />
+                                </div>
+                              </div>
 
-                        <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
-                          <input
-                            type="text"
-                            value={proj.beforeAfter.metricLabel}
-                            onChange={(e) =>
-                              setDraft((p) => ({
-                                ...p,
-                                projects: upsertArrayItem(p.projects, {
-                                  ...proj,
-                                  beforeAfter: { ...proj.beforeAfter, metricLabel: e.target.value },
-                                }),
-                              }))
-                            }
-                            placeholder="Impact Metric Label"
-                            className="rounded border border-slate-300 bg-white px-3 py-1.5 text-xs"
-                          />
-                          <input
-                            type="text"
-                            value={proj.beforeAfter.beforeValue}
-                            onChange={(e) =>
-                              setDraft((p) => ({
-                                ...p,
-                                projects: upsertArrayItem(p.projects, {
-                                  ...proj,
-                                  beforeAfter: { ...proj.beforeAfter, beforeValue: e.target.value },
-                                }),
-                              }))
-                            }
-                            placeholder="Before Value"
-                            className="rounded border border-slate-300 bg-white px-3 py-1.5 text-xs"
-                          />
-                          <input
-                            type="text"
-                            value={proj.beforeAfter.afterValue}
-                            onChange={(e) =>
-                              setDraft((p) => ({
-                                ...p,
-                                projects: upsertArrayItem(p.projects, {
-                                  ...proj,
-                                  beforeAfter: { ...proj.beforeAfter, afterValue: e.target.value },
-                                }),
-                              }))
-                            }
-                            placeholder="After Value"
-                            className="rounded border border-slate-300 bg-white px-3 py-1.5 text-xs"
-                          />
+                              <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                                <div>
+                                  <label className="block text-[11px] font-bold text-slate-700 mb-1">
+                                    Live Website URL (Visit Live Website)
+                                  </label>
+                                  <input
+                                    type="url"
+                                    value={proj.liveUrl}
+                                    onChange={(e) =>
+                                      setDraft((p) => ({
+                                        ...p,
+                                        projects: upsertArrayItem(p.projects, {
+                                          ...proj,
+                                          liveUrl: e.target.value,
+                                        }),
+                                      }))
+                                    }
+                                    placeholder="https://example.vercel.app/"
+                                    className="w-full rounded border border-slate-300 bg-white px-3 py-1.5 text-xs font-mono"
+                                  />
+                                </div>
+                                <div>
+                                  <label className="block text-[11px] font-bold text-slate-700 mb-1">
+                                    Tech Stack (comma-separated)
+                                  </label>
+                                  <input
+                                    type="text"
+                                    value={proj.stack.join(', ')}
+                                    onChange={(e) =>
+                                      setDraft((p) => ({
+                                        ...p,
+                                        projects: upsertArrayItem(p.projects, {
+                                          ...proj,
+                                          stack: e.target.value
+                                            .split(',')
+                                            .map((s) => s.trim())
+                                            .filter(Boolean),
+                                        }),
+                                      }))
+                                    }
+                                    placeholder="React.js, TypeScript, Tailwind CSS"
+                                    className="w-full rounded border border-slate-300 bg-white px-3 py-1.5 text-xs"
+                                  />
+                                </div>
+                              </div>
+
+                              <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+                                <div className="md:col-span-2">
+                                  <label className="block text-[11px] font-bold text-slate-700 mb-1">
+                                    Mockup / Screenshot Image URL or Path
+                                  </label>
+                                  <input
+                                    type="text"
+                                    value={proj.imageUrl ?? ''}
+                                    onChange={(e) =>
+                                      setDraft((p) => ({
+                                        ...p,
+                                        projects: upsertArrayItem(p.projects, {
+                                          ...proj,
+                                          imageUrl: e.target.value || null,
+                                        }),
+                                      }))
+                                    }
+                                    placeholder="https://... or /assets/aistudio/..."
+                                    className="w-full rounded border border-slate-300 bg-white px-3 py-1.5 text-xs font-mono"
+                                  />
+                                </div>
+                                <div>
+                                  <label className="block text-[11px] font-bold text-slate-700 mb-1">
+                                    Or Pick Mockup Preset
+                                  </label>
+                                  <select
+                                    value=""
+                                    onChange={(e) => {
+                                      if (!e.target.value) return;
+                                      setDraft((p) => ({
+                                        ...p,
+                                        projects: upsertArrayItem(p.projects, {
+                                          ...proj,
+                                          imageUrl: e.target.value,
+                                        }),
+                                      }));
+                                    }}
+                                    className="w-full rounded border border-slate-300 bg-white px-2.5 py-1.5 text-xs"
+                                  >
+                                    <option value="">Select preset mockup...</option>
+                                    {PROJECT_IMAGE_PRESETS.map((preset) => (
+                                      <option key={preset.value} value={preset.value}>
+                                        {preset.label}
+                                      </option>
+                                    ))}
+                                  </select>
+                                </div>
+                              </div>
+
+                              <div>
+                                <label className="block text-[11px] font-bold text-slate-700 mb-1">
+                                  Project Overview / Summary
+                                </label>
+                                <textarea
+                                  rows={2}
+                                  value={proj.summary}
+                                  onChange={(e) =>
+                                    setDraft((p) => ({
+                                      ...p,
+                                      projects: upsertArrayItem(p.projects, {
+                                        ...proj,
+                                        summary: e.target.value,
+                                      }),
+                                    }))
+                                  }
+                                  className="w-full rounded border border-slate-300 bg-white px-3 py-1.5 text-xs"
+                                />
+                              </div>
+
+                              <div>
+                                <label className="block text-[11px] font-bold text-slate-700 mb-1">
+                                  Key Results &amp; Deliverables (1 per line)
+                                </label>
+                                <textarea
+                                  rows={3}
+                                  value={proj.outcomes.join('\n')}
+                                  onChange={(e) =>
+                                    setDraft((p) => ({
+                                      ...p,
+                                      projects: upsertArrayItem(p.projects, {
+                                        ...proj,
+                                        outcomes: e.target.value.split('\n'),
+                                      }),
+                                    }))
+                                  }
+                                  className="w-full rounded border border-slate-300 bg-white px-3 py-1.5 text-xs"
+                                />
+                              </div>
+
+                              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                                <div>
+                                  <label className="block text-[11px] font-bold text-slate-700 mb-1">
+                                    Impact Metric Label
+                                  </label>
+                                  <input
+                                    type="text"
+                                    value={proj.beforeAfter.metricLabel}
+                                    onChange={(e) =>
+                                      setDraft((p) => ({
+                                        ...p,
+                                        projects: upsertArrayItem(p.projects, {
+                                          ...proj,
+                                          beforeAfter: {
+                                            ...proj.beforeAfter,
+                                            metricLabel: e.target.value,
+                                          },
+                                        }),
+                                      }))
+                                    }
+                                    placeholder="Impact Metric Label"
+                                    className="w-full rounded border border-slate-300 bg-white px-3 py-1.5 text-xs"
+                                  />
+                                </div>
+                                <div>
+                                  <label className="block text-[11px] font-bold text-slate-700 mb-1">
+                                    Before Value
+                                  </label>
+                                  <input
+                                    type="text"
+                                    value={proj.beforeAfter.beforeValue}
+                                    onChange={(e) =>
+                                      setDraft((p) => ({
+                                        ...p,
+                                        projects: upsertArrayItem(p.projects, {
+                                          ...proj,
+                                          beforeAfter: {
+                                            ...proj.beforeAfter,
+                                            beforeValue: e.target.value,
+                                          },
+                                        }),
+                                      }))
+                                    }
+                                    placeholder="Before Value"
+                                    className="w-full rounded border border-slate-300 bg-white px-3 py-1.5 text-xs"
+                                  />
+                                </div>
+                                <div>
+                                  <label className="block text-[11px] font-bold text-slate-700 mb-1">
+                                    After Value
+                                  </label>
+                                  <input
+                                    type="text"
+                                    value={proj.beforeAfter.afterValue}
+                                    onChange={(e) =>
+                                      setDraft((p) => ({
+                                        ...p,
+                                        projects: upsertArrayItem(p.projects, {
+                                          ...proj,
+                                          beforeAfter: {
+                                            ...proj.beforeAfter,
+                                            afterValue: e.target.value,
+                                          },
+                                        }),
+                                      }))
+                                    }
+                                    placeholder="After Value"
+                                    className="w-full rounded border border-slate-300 bg-white px-3 py-1.5 text-xs"
+                                  />
+                                </div>
+                              </div>
+                            </div>
+                          )}
                         </div>
-                      </div>
-                    ))}
+                      );
+                    })}
                   </div>
                 </div>
               )}
@@ -2167,7 +2457,243 @@ export default function AdminDashboardModal() {
                 </div>
               )}
 
-              {/* TAB 9: CLIENT INQUIRIES INBOX */}
+              {/* TAB 9: SEO & SOCIAL METADATA */}
+              {activeTab === 'seo' && (
+                <div className="space-y-6">
+                  {/* Live Google Search Snippet Preview */}
+                  <div className="rounded-lg border border-slate-200 bg-slate-50 p-5 space-y-2.5">
+                    <div className="flex items-center justify-between gap-2">
+                      <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-[#C4145F]">
+                        <Search className="h-3.5 w-3.5" aria-hidden="true" />
+                        <span>Google Search Result Preview</span>
+                      </div>
+                      <span className="text-[11px] font-mono text-slate-500">
+                        Schema.org JSON-LD + OpenGraph Active
+                      </span>
+                    </div>
+                    <div className="rounded-md border border-slate-200 bg-white p-4 space-y-1 max-w-2xl">
+                      <div className="flex items-center gap-1.5 text-xs text-slate-600">
+                        <Globe className="h-3.5 w-3.5 text-emerald-600" aria-hidden="true" />
+                        <span className="truncate">
+                          {draft.seo.canonicalUrl.trim() ||
+                            (typeof window !== 'undefined'
+                              ? window.location.origin
+                              : 'https://rhportfolio.vercel.app')}
+                        </span>
+                      </div>
+                      <p className="text-lg font-medium text-[#1a0dab] leading-snug truncate">
+                        {draft.seo.siteTitle}
+                      </p>
+                      <p className="text-xs text-slate-600 leading-relaxed line-clamp-2">
+                        {draft.seo.metaDescription}
+                      </p>
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+                    <div className="md:col-span-2">
+                      <div className="flex items-center justify-between mb-1.5">
+                        <label className="text-xs font-bold text-slate-700">
+                          SEO Page Title (&lt;title&gt;)
+                        </label>
+                        <span
+                          className={`text-[11px] font-mono ${
+                            draft.seo.siteTitle.length >= 30 && draft.seo.siteTitle.length <= 65
+                              ? 'text-emerald-700'
+                              : 'text-amber-600'
+                          }`}
+                        >
+                          {draft.seo.siteTitle.length} chars (ideal 30–60)
+                        </span>
+                      </div>
+                      <input
+                        type="text"
+                        data-testid="admin-seo-title-input"
+                        value={draft.seo.siteTitle}
+                        onChange={(e) =>
+                          setDraft((p) => ({
+                            ...p,
+                            seo: { ...p.seo, siteTitle: e.target.value },
+                          }))
+                        }
+                        className="w-full rounded-md border border-slate-300 px-3.5 py-2.5 text-sm"
+                      />
+                    </div>
+
+                    <div className="md:col-span-2">
+                      <div className="flex items-center justify-between mb-1.5">
+                        <label className="text-xs font-bold text-slate-700">
+                          Meta Description
+                        </label>
+                        <span
+                          className={`text-[11px] font-mono ${
+                            draft.seo.metaDescription.length >= 110 &&
+                            draft.seo.metaDescription.length <= 165
+                              ? 'text-emerald-700'
+                              : 'text-amber-600'
+                          }`}
+                        >
+                          {draft.seo.metaDescription.length} chars (ideal 120–160)
+                        </span>
+                      </div>
+                      <textarea
+                        rows={3}
+                        data-testid="admin-seo-description-input"
+                        value={draft.seo.metaDescription}
+                        onChange={(e) =>
+                          setDraft((p) => ({
+                            ...p,
+                            seo: { ...p.seo, metaDescription: e.target.value },
+                          }))
+                        }
+                        className="w-full rounded-md border border-slate-300 px-3.5 py-2.5 text-sm"
+                      />
+                    </div>
+
+                    <div className="md:col-span-2">
+                      <label className="block text-xs font-bold text-slate-700 mb-1.5">
+                        Focus Keywords (comma-separated)
+                      </label>
+                      <input
+                        type="text"
+                        value={draft.seo.keywords}
+                        onChange={(e) =>
+                          setDraft((p) => ({
+                            ...p,
+                            seo: { ...p.seo, keywords: e.target.value },
+                          }))
+                        }
+                        className="w-full rounded-md border border-slate-300 px-3.5 py-2.5 text-sm"
+                      />
+                    </div>
+
+                    <div>
+                      <label className="block text-xs font-bold text-slate-700 mb-1.5">
+                        Search Engine Indexing (Robots)
+                      </label>
+                      <select
+                        value={draft.seo.robots}
+                        onChange={(e) =>
+                          setDraft((p) => ({
+                            ...p,
+                            seo: { ...p.seo, robots: e.target.value },
+                          }))
+                        }
+                        className="w-full rounded-md border border-slate-300 bg-white px-3.5 py-2.5 text-sm"
+                      >
+                        <option value="index, follow">index, follow (Public Search)</option>
+                        <option value="noindex, follow">noindex, follow</option>
+                        <option value="noindex, nofollow">noindex, nofollow (Private)</option>
+                      </select>
+                    </div>
+
+                    <div>
+                      <label className="block text-xs font-bold text-slate-700 mb-1.5">
+                        Canonical URL (leave blank for auto-detect)
+                      </label>
+                      <input
+                        type="url"
+                        value={draft.seo.canonicalUrl}
+                        onChange={(e) =>
+                          setDraft((p) => ({
+                            ...p,
+                            seo: { ...p.seo, canonicalUrl: e.target.value },
+                          }))
+                        }
+                        placeholder="https://rhportfolio.vercel.app/"
+                        className="w-full rounded-md border border-slate-300 px-3.5 py-2.5 text-sm font-mono"
+                      />
+                    </div>
+
+                    <div>
+                      <label className="block text-xs font-bold text-slate-700 mb-1.5">
+                        OpenGraph / Social Share Title
+                      </label>
+                      <input
+                        type="text"
+                        value={draft.seo.ogTitle}
+                        onChange={(e) =>
+                          setDraft((p) => ({
+                            ...p,
+                            seo: { ...p.seo, ogTitle: e.target.value },
+                          }))
+                        }
+                        className="w-full rounded-md border border-slate-300 px-3.5 py-2.5 text-sm"
+                      />
+                    </div>
+
+                    <div>
+                      <label className="block text-xs font-bold text-slate-700 mb-1.5">
+                        Site Name (og:site_name)
+                      </label>
+                      <input
+                        type="text"
+                        value={draft.seo.siteName}
+                        onChange={(e) =>
+                          setDraft((p) => ({
+                            ...p,
+                            seo: { ...p.seo, siteName: e.target.value },
+                          }))
+                        }
+                        className="w-full rounded-md border border-slate-300 px-3.5 py-2.5 text-sm"
+                      />
+                    </div>
+
+                    <div className="md:col-span-2">
+                      <label className="block text-xs font-bold text-slate-700 mb-1.5">
+                        Social Share Image URL (og:image)
+                      </label>
+                      <input
+                        type="text"
+                        value={draft.seo.ogImageUrl}
+                        onChange={(e) =>
+                          setDraft((p) => ({
+                            ...p,
+                            seo: { ...p.seo, ogImageUrl: e.target.value },
+                          }))
+                        }
+                        className="w-full rounded-md border border-slate-300 px-3.5 py-2.5 text-sm font-mono"
+                      />
+                    </div>
+
+                    <div className="md:col-span-2">
+                      <label className="block text-xs font-bold text-slate-700 mb-1.5">
+                        Social Share Description (og:description)
+                      </label>
+                      <textarea
+                        rows={2}
+                        value={draft.seo.ogDescription}
+                        onChange={(e) =>
+                          setDraft((p) => ({
+                            ...p,
+                            seo: { ...p.seo, ogDescription: e.target.value },
+                          }))
+                        }
+                        className="w-full rounded-md border border-slate-300 px-3.5 py-2.5 text-sm"
+                      />
+                    </div>
+
+                    <div className="md:col-span-2">
+                      <label className="block text-xs font-bold text-slate-700 mb-1.5">
+                        Schema.org Services List (comma-separated JSON-LD)
+                      </label>
+                      <input
+                        type="text"
+                        value={draft.seo.schemaServiceType}
+                        onChange={(e) =>
+                          setDraft((p) => ({
+                            ...p,
+                            seo: { ...p.seo, schemaServiceType: e.target.value },
+                          }))
+                        }
+                        className="w-full rounded-md border border-slate-300 px-3.5 py-2.5 text-sm"
+                      />
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              {/* TAB 10: CLIENT INQUIRIES INBOX */}
               {activeTab === 'inquiries' && (
                 <div className="space-y-4">
                   <div className="flex flex-wrap items-center justify-between gap-2">

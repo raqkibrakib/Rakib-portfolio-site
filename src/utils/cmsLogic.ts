@@ -2,6 +2,7 @@ import {
   ABOUT_PORTRAIT_URL,
   ACHIEVEMENTS,
   AchievementStat,
+  BEHANCE_PROFILE_URL,
   CODING_TECH_STACK,
   CONTACT_INFO,
   CV_PDF_URL,
@@ -67,10 +68,24 @@ export interface EditableContactInfo {
   socials: SocialLinkItem[];
 }
 
+export interface EditableSeo {
+  siteTitle: string;
+  metaDescription: string;
+  keywords: string;
+  ogTitle: string;
+  ogDescription: string;
+  ogImageUrl: string;
+  siteName: string;
+  canonicalUrl: string;
+  robots: string;
+  schemaServiceType: string;
+}
+
 export interface PortfolioCmsConfig {
   hero: EditableHero;
   about: EditableAbout;
   contactInfo: EditableContactInfo;
+  seo: EditableSeo;
   services: ServiceItem[];
   skillCards: SkillCard[];
   codingTechnologies: CodingTechItem[];
@@ -196,6 +211,22 @@ export function getDefaultCmsConfig(): PortfolioCmsConfig {
       availabilityNote: en.contact.availabilityNote,
       socials: CONTACT_INFO.socials.map((s) => ({ ...s })),
     },
+    seo: {
+      siteTitle: 'Website Designer — Rakib Hossain | Custom Web & WordPress',
+      metaDescription:
+        'Hire Rakib Hossain, a freelance Website Designer crafting fast, SEO-ready business, WooCommerce, Elementor, and React websites.',
+      keywords:
+        'website designer, freelance website designer, custom website designer, WordPress website designer, business website designer, Rakib Hossain, RHportfolio',
+      ogTitle: 'Website Designer — Rakib Hossain | RHportfolio',
+      ogDescription:
+        'Work with a results-driven Website Designer for custom WordPress, WooCommerce, landing pages, and high-speed React web applications.',
+      ogImageUrl: ABOUT_PORTRAIT_URL,
+      siteName: 'RHportfolio — Rakib Hossain',
+      canonicalUrl: '',
+      robots: 'index, follow',
+      schemaServiceType:
+        'Website Designer, Custom Website Design, WordPress Website Design, Elementor Website Design, WooCommerce E-commerce Websites, Landing Page Design',
+    },
     services: SERVICES_LIST.map((item) => ({ ...item })),
     skillCards: EXPERIENCE_CARDS.map((card) => ({ ...card, items: [...card.items] })),
     codingTechnologies: CODING_TECH_STACK.map((tech) => ({ ...tech })),
@@ -219,17 +250,37 @@ export function getDefaultCmsConfig(): PortfolioCmsConfig {
   };
 }
 
+export function normalizeFiverrUrl(url: string | undefined, fallback: string): string {
+  if (!url || !url.trim()) return fallback;
+  const trimmed = url.trim();
+  if (trimmed.includes('rakib_wp_expert')) {
+    return fallback;
+  }
+  return trimmed;
+}
+
 export function mergeWithDefaultCmsConfig(raw: unknown): PortfolioCmsConfig {
   const defaults = getDefaultCmsConfig();
   if (!raw || typeof raw !== 'object') {
     return defaults;
   }
   const data = raw as Partial<PortfolioCmsConfig>;
+  const rawHero: Partial<PortfolioCmsConfig['hero']> =
+    data.hero && typeof data.hero === 'object' ? data.hero : {};
+  const rawProjects =
+    Array.isArray(data.projects) && data.projects.length > 0
+      ? data.projects.slice(0, 30)
+      : defaults.projects;
+  const rawGigs =
+    Array.isArray(data.fiverrGigs) && data.fiverrGigs.length > 0
+      ? data.fiverrGigs.slice(0, 12)
+      : defaults.fiverrGigs;
 
   return {
     hero: {
       ...defaults.hero,
-      ...(data.hero && typeof data.hero === 'object' ? data.hero : {}),
+      ...rawHero,
+      fiverrUrl: normalizeFiverrUrl(rawHero.fiverrUrl, defaults.hero.fiverrUrl),
       roles:
         Array.isArray(data.hero?.roles) && data.hero.roles.length > 0
           ? data.hero.roles.filter((r): r is string => typeof r === 'string' && r.trim().length > 0).slice(0, 10)
@@ -242,9 +293,25 @@ export function mergeWithDefaultCmsConfig(raw: unknown): PortfolioCmsConfig {
     contactInfo: {
       ...defaults.contactInfo,
       ...(data.contactInfo && typeof data.contactInfo === 'object' ? data.contactInfo : {}),
-      socials: Array.isArray(data.contactInfo?.socials)
-        ? data.contactInfo.socials.slice(0, 10)
-        : defaults.contactInfo.socials,
+      socials: (() => {
+        if (!Array.isArray(data.contactInfo?.socials)) {
+          return defaults.contactInfo.socials;
+        }
+        const existing = data.contactInfo.socials.slice(0, 10);
+        const hasBehance = existing.some(
+          (item) =>
+            item &&
+            typeof item.label === 'string' &&
+            (item.label.toLowerCase().includes('behance') ||
+              (typeof item.href === 'string' && item.href.toLowerCase().includes('behance.net')))
+        );
+        if (hasBehance) return existing;
+        return [{ label: 'Behance', href: BEHANCE_PROFILE_URL }, ...existing].slice(0, 10);
+      })(),
+    },
+    seo: {
+      ...defaults.seo,
+      ...(data.seo && typeof data.seo === 'object' ? data.seo : {}),
     },
     services:
       Array.isArray(data.services) && data.services.length > 0
@@ -262,14 +329,14 @@ export function mergeWithDefaultCmsConfig(raw: unknown): PortfolioCmsConfig {
       Array.isArray(data.workPillars) && data.workPillars.length > 0
         ? data.workPillars.slice(0, 12)
         : defaults.workPillars,
-    projects:
-      Array.isArray(data.projects) && data.projects.length > 0
-        ? data.projects.slice(0, 30)
-        : defaults.projects,
-    fiverrGigs:
-      Array.isArray(data.fiverrGigs) && data.fiverrGigs.length > 0
-        ? data.fiverrGigs.slice(0, 12)
-        : defaults.fiverrGigs,
+    projects: rawProjects.map((proj) => ({
+      ...proj,
+      liveUrl: normalizeFiverrUrl(proj.liveUrl, FIVERR_PROFILE_URL),
+    })),
+    fiverrGigs: rawGigs.map((gig) => ({
+      ...gig,
+      fiverrUrl: normalizeFiverrUrl(gig.fiverrUrl, FIVERR_PROFILE_URL),
+    })),
     achievements:
       Array.isArray(data.achievements) && data.achievements.length > 0
         ? data.achievements.slice(0, 8)
@@ -286,6 +353,7 @@ export function sanitizeCmsConfigForSave(
   uid: string
 ): PortfolioCmsConfig & { updatedBy: string } {
   const defaults = getDefaultCmsConfig();
+  const seoDraft = draft.seo ?? defaults.seo;
   const cleanRoles = draft.hero.roles
     .map((r) => r.trim().slice(0, 60))
     .filter((r) => r.length > 0)
@@ -336,6 +404,18 @@ export function sanitizeCmsConfigForSave(
           label: s.label.trim().slice(0, 40),
           href: sanitizeUrl(s.href, 'https://www.fiverr.com/'),
         })),
+    },
+    seo: {
+      siteTitle: clampBound(seoDraft.siteTitle, 3, 120, defaults.seo.siteTitle),
+      metaDescription: clampBound(seoDraft.metaDescription, 10, 320, defaults.seo.metaDescription),
+      keywords: (seoDraft.keywords || '').trim().slice(0, 400),
+      ogTitle: clampBound(seoDraft.ogTitle, 3, 120, defaults.seo.ogTitle),
+      ogDescription: clampBound(seoDraft.ogDescription, 10, 320, defaults.seo.ogDescription),
+      ogImageUrl: sanitizeUrl(seoDraft.ogImageUrl, defaults.seo.ogImageUrl),
+      siteName: clampBound(seoDraft.siteName, 2, 100, defaults.seo.siteName),
+      canonicalUrl: seoDraft.canonicalUrl.trim() ? sanitizeUrl(seoDraft.canonicalUrl, '') : '',
+      robots: clampBound(seoDraft.robots, 3, 60, defaults.seo.robots),
+      schemaServiceType: (seoDraft.schemaServiceType || '').trim().slice(0, 400),
     },
     services: draft.services.slice(0, 20).map((item, idx) => ({
       id: clampBound(item.id, 1, 64, `service-${idx + 1}`),
@@ -470,6 +550,21 @@ export function upsertArrayItem<T extends { id: string }>(items: T[], nextItem: 
 
 export function removeArrayItemById<T extends { id: string }>(items: T[], id: string): T[] {
   return items.filter((item) => item.id !== id);
+}
+
+export function moveArrayItemById<T extends { id: string }>(
+  items: T[],
+  id: string,
+  direction: 'up' | 'down'
+): T[] {
+  const index = items.findIndex((item) => item.id === id);
+  if (index === -1) return items;
+  const targetIndex = direction === 'up' ? index - 1 : index + 1;
+  if (targetIndex < 0 || targetIndex >= items.length) return items;
+  const copy = [...items];
+  const [moved] = copy.splice(index, 1);
+  copy.splice(targetIndex, 0, moved);
+  return copy;
 }
 
 export function createSafeId(prefix: string, nowMs: number = Date.now()): string {

@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { AnimatePresence, MotionConfig, motion } from 'motion/react';
 import { ArrowUp } from 'lucide-react';
 import { LanguageProvider, useLanguage } from './context/LanguageContext';
-import { CmsProvider } from './context/CmsContext';
+import { CmsProvider, useCms } from './context/CmsContext';
 import ErrorBoundary from './components/ErrorBoundary';
 import AdminDashboardModal from './components/AdminDashboardModal';
 import SidebarNav from './components/SidebarNav';
@@ -25,9 +25,35 @@ import {
   ServiceItem,
 } from './data/portfolioData';
 import { SelectedPackageSnapshot } from './utils/portfolioLogic';
+import {
+  buildSeoJsonLdPayload,
+  resolveAbsoluteAssetUrl,
+  resolveCanonicalUrl,
+} from './utils/seoLogic';
+
+function upsertMetaTag(attrName: 'name' | 'property', attrValue: string, content: string) {
+  let tag = document.head.querySelector<HTMLMetaElement>(`meta[${attrName}="${attrValue}"]`);
+  if (!tag) {
+    tag = document.createElement('meta');
+    tag.setAttribute(attrName, attrValue);
+    document.head.appendChild(tag);
+  }
+  tag.setAttribute('content', content);
+}
+
+function upsertCanonicalLink(href: string) {
+  let link = document.head.querySelector<HTMLLinkElement>('link[rel="canonical"]');
+  if (!link) {
+    link = document.createElement('link');
+    link.setAttribute('rel', 'canonical');
+    document.head.appendChild(link);
+  }
+  link.setAttribute('href', href);
+}
 
 function PortfolioAppShell() {
   const { t } = useLanguage();
+  const { config } = useCms();
   const [activeSection, setActiveSection] = useState<SectionId>('home');
   const [selectedProject, setSelectedProject] = useState<PortfolioProject | null>(null);
   const [inquiryService, setInquiryService] = useState<string>('');
@@ -37,6 +63,51 @@ function PortfolioAppShell() {
   const [packageOrderDraft, setPackageOrderDraft] = useState<PackageOrderDraft | null>(null);
   const [scrollProgress, setScrollProgress] = useState<number>(0);
   const [showBackToTop, setShowBackToTop] = useState<boolean>(false);
+
+  useEffect(() => {
+    const origin = window.location.origin;
+    const runtimeUrl = `${origin}${window.location.pathname}`;
+    const canonicalUrl = resolveCanonicalUrl(config.seo.canonicalUrl, runtimeUrl);
+    const ogImage = resolveAbsoluteAssetUrl(config.seo.ogImageUrl, origin);
+
+    document.title = config.seo.siteTitle;
+    upsertMetaTag('name', 'description', config.seo.metaDescription);
+    upsertMetaTag('name', 'keywords', config.seo.keywords);
+    upsertMetaTag('name', 'author', config.contactInfo.fullName);
+    upsertMetaTag('name', 'robots', config.seo.robots);
+
+    upsertCanonicalLink(canonicalUrl);
+
+    upsertMetaTag('property', 'og:title', config.seo.ogTitle);
+    upsertMetaTag('property', 'og:description', config.seo.ogDescription);
+    upsertMetaTag('property', 'og:site_name', config.seo.siteName);
+    upsertMetaTag('property', 'og:type', 'website');
+    upsertMetaTag('property', 'og:url', canonicalUrl);
+    upsertMetaTag('property', 'og:image', ogImage);
+
+    upsertMetaTag('name', 'twitter:card', 'summary_large_image');
+    upsertMetaTag('name', 'twitter:title', config.seo.ogTitle);
+    upsertMetaTag('name', 'twitter:description', config.seo.ogDescription);
+    upsertMetaTag('name', 'twitter:image', ogImage);
+
+    let jsonLdScript = document.getElementById('seo-jsonld') as HTMLScriptElement | null;
+    if (!jsonLdScript) {
+      jsonLdScript = document.createElement('script');
+      jsonLdScript.id = 'seo-jsonld';
+      jsonLdScript.type = 'application/ld+json';
+      document.head.appendChild(jsonLdScript);
+    }
+    jsonLdScript.textContent = JSON.stringify(
+      buildSeoJsonLdPayload({
+        seo: config.seo,
+        contactInfo: config.contactInfo,
+        services: config.services,
+        projects: config.projects,
+        canonicalUrl,
+        origin,
+      })
+    );
+  }, [config.seo, config.contactInfo, config.services, config.projects]);
 
   const handleNavigate = useCallback((sectionId: SectionId) => {
     setActiveSection(sectionId);

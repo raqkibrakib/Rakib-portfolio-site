@@ -356,7 +356,7 @@ export default function TechToolsMarquee() {
   return (
     <div
       data-testid="tech-tools-marquee"
-      className="rounded-2xl border border-slate-200 bg-slate-50/75 py-5 sm:py-6 space-y-4 overflow-hidden"
+      className="rounded-2xl border border-slate-200 bg-slate-50/75 py-5 sm:py-6 space-y-4 edge-lighting-card edge-lighting-card-soft"
     >
       <div className="px-5 sm:px-7 flex flex-wrap items-center justify-between gap-2">
         <p className="text-xs font-bold uppercase tracking-[0.18em] text-[#C4145F]">

@@ -38,6 +38,44 @@ service cloud.firestore {
       return val is string && val.size() >= minLen && val.size() <= maxLen;
     }
 
+    function isValidSeoConfig(seo) {
+      return seo is map
+        && seo.keys().hasAll([
+          'siteTitle',
+          'metaDescription',
+          'keywords',
+          'ogTitle',
+          'ogDescription',
+          'ogImageUrl',
+          'siteName',
+          'canonicalUrl',
+          'robots',
+          'schemaServiceType'
+        ])
+        && seo.keys().hasOnly([
+          'siteTitle',
+          'metaDescription',
+          'keywords',
+          'ogTitle',
+          'ogDescription',
+          'ogImageUrl',
+          'siteName',
+          'canonicalUrl',
+          'robots',
+          'schemaServiceType'
+        ])
+        && isBoundedString(seo.siteTitle, 3, 120)
+        && isBoundedString(seo.metaDescription, 10, 320)
+        && isBoundedString(seo.keywords, 0, 400)
+        && isBoundedString(seo.ogTitle, 3, 120)
+        && isBoundedString(seo.ogDescription, 10, 320)
+        && isBoundedString(seo.ogImageUrl, 1, 500)
+        && isBoundedString(seo.siteName, 2, 100)
+        && isBoundedString(seo.canonicalUrl, 0, 500)
+        && isBoundedString(seo.robots, 3, 60)
+        && isBoundedString(seo.schemaServiceType, 0, 400);
+    }
+
     function isValidPortfolioConfig(data) {
       return data.keys().hasAll([
           'hero',
@@ -58,6 +96,7 @@ service cloud.firestore {
           'hero',
           'about',
           'contactInfo',
+          'seo',
           'services',
           'skillCards',
           'codingTechnologies',
@@ -69,6 +108,7 @@ service cloud.firestore {
           'updatedBy',
           'updatedAt'
         ])
+        && (!('seo' in data) || isValidSeoConfig(data.seo))
         && data.hero is map
         && data.hero.keys().hasAll([
           'kicker',
@@ -174,6 +214,7 @@ service cloud.firestore {
           'hero',
           'about',
           'contactInfo',
+          'seo',
           'services',
           'skillCards',
           'codingTechnologies',

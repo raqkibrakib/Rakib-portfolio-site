@@ -94,7 +94,7 @@ export default function InteractiveFeaturesSection({
 
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
             {/* Left Configuration Panel */}
-            <div className="lg:col-span-7 rounded-xl border border-slate-200 bg-slate-50 p-6 sm:p-8 space-y-7 shadow-xs">
+            <div className="lg:col-span-7 rounded-xl border border-slate-200 bg-slate-50 p-6 sm:p-8 space-y-7 shadow-xs edge-lighting-card edge-lighting-card-soft">
               {/* Step 1: Site Type */}
               <div className="space-y-3">
                 <p className="text-xs font-bold uppercase tracking-wider text-slate-700">
@@ -236,7 +236,7 @@ export default function InteractiveFeaturesSection({
             </div>
 
             {/* Right Live Summary Panel */}
-            <div className="lg:col-span-5 rounded-xl border border-[#E21B70]/50 bg-slate-50 p-6 sm:p-8 space-y-6 shadow-sm">
+            <div className="lg:col-span-5 rounded-xl border border-[#E21B70]/50 bg-slate-50 p-6 sm:p-8 space-y-6 shadow-sm edge-lighting-card edge-lighting-card-soft edge-lighting-card-featured">
               <div className="flex items-center justify-between gap-3 pb-4 border-b border-slate-200">
                 <div className="flex items-center gap-2.5">
                   <span className="flex h-9 w-9 items-center justify-center rounded-md bg-[#E21B70]/10 text-[#C4145F]">
@@ -341,7 +341,7 @@ export default function InteractiveFeaturesSection({
         {/* Part 2: Speed Optimization Benchmark + Client FAQ */}
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
           {/* Speed Before / After Comparison */}
-          <div className="lg:col-span-6 rounded-xl border border-slate-200 bg-slate-50 p-6 sm:p-8 space-y-6 shadow-xs">
+          <div className="lg:col-span-6 rounded-xl border border-slate-200 bg-slate-50 p-6 sm:p-8 space-y-6 shadow-xs edge-lighting-card edge-lighting-card-soft">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-200 pb-4">
               <div className="flex items-center gap-2.5">
                 <span className="flex h-9 w-9 items-center justify-center rounded-md bg-[#E21B70]/10 text-[#C4145F]">
@@ -431,7 +431,7 @@ export default function InteractiveFeaturesSection({
           </div>
 
           {/* Client FAQ Accordion */}
-          <div className="lg:col-span-6 rounded-xl border border-slate-200 bg-slate-50 p-6 sm:p-8 space-y-5 shadow-xs">
+          <div className="lg:col-span-6 rounded-xl border border-slate-200 bg-slate-50 p-6 sm:p-8 space-y-5 shadow-xs edge-lighting-card edge-lighting-card-soft">
             <div className="flex items-center gap-2.5 border-b border-slate-200 pb-4">
               <span className="flex h-9 w-9 items-center justify-center rounded-md bg-[#E21B70]/10 text-[#C4145F]">
                 <HelpCircle className="h-5 w-5" aria-hidden="true" />

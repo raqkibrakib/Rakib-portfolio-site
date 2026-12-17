@@ -173,7 +173,8 @@ export const HERO_PORTRAIT_URL = '/src/assets/images/hero_rakib_portrait_1797145
 export const ABOUT_PORTRAIT_URL = '/assets/aistudio/DSC_0446_8af702bb.JPG';
 export const CV_PDF_URL = '/assets/aistudio/cv_final_51cd1dc8.pdf';
 
-export const FIVERR_PROFILE_URL = 'https://www.fiverr.com/rakib_wp_expert';
+export const FIVERR_PROFILE_URL = 'https://www.fiverr.com/s/L3vp4z7';
+export const BEHANCE_PROFILE_URL = 'https://www.behance.net/mdrony202';
 
 export const CONTACT_INFO = {
   fullName: 'Rakib Hossain',
@@ -184,6 +185,7 @@ export const CONTACT_INFO = {
   whatsappUrl: 'https://wa.me/8801611165083',
   address: 'Kuril, Dhaka-1229, Bangladesh',
   socials: [
+    { label: 'Behance', href: BEHANCE_PROFILE_URL },
     { label: 'LinkedIn', href: 'https://www.linkedin.com/' },
     { label: 'Facebook', href: 'https://www.facebook.com/' },
     { label: 'Instagram', href: 'https://www.instagram.com/' },
@@ -202,7 +204,7 @@ export const NAV_ITEMS: NavItem[] = [
 ];
 
 export const HERO_ROLES = [
-  'Designer',
+  'Website Designer',
   'WordPress Developer',
   'Elementor Expert',
   'WooCommerce Builder',
@@ -466,6 +468,75 @@ export const PORTFOLIO_CATEGORIES: PortfolioCategory[] = [
 ];
 
 export const PORTFOLIO_PROJECTS: PortfolioProject[] = [
+  {
+    id: 'proj-clientvault-app',
+    title: 'ClientVault — Secure Client Portal & File Workspace',
+    category: 'Landing Page',
+    client: "RAKIB's Studio (ClientVault SaaS)",
+    year: '2026',
+    loadSpeed: '99 PageSpeed · 0.8s LCP',
+    imageUrl: '/assets/aistudio/image_26205fa8.png',
+    summary:
+      'Designed and built ClientVault, an encrypted underwater-glass client file management and agency delivery workspace featuring front-page drag-and-drop uploads (up to 25 MB), password-protected expiring links, instant file previews, 3-tier SaaS pricing, and EN/বাংলা bilingual mode.',
+    stack: ['React.js', 'TypeScript', 'Tailwind CSS', 'AES-256 Vault', 'EN / বাংলা Bilingual'],
+    outcomes: [
+      '12K+ active users, 350+ client projects & 25K+ encrypted deliverables shared securely',
+      'Front-page instant upload with password-gated client portals and expiry controls',
+      'Calm ocean glassmorphism UI with 99.98% uptime SLA and interactive portal preview',
+    ],
+    beforeAfter: {
+      metricLabel: 'Client Handoff & File Security',
+      beforeValue: 'Cluttered Drive Links',
+      afterValue: 'AES-256 Branded Vault',
+    },
+    liveUrl: 'https://client-vault-lestest-1.vercel.app/',
+  },
+  {
+    id: 'proj-bazarbd-tracker',
+    title: 'BazarBD — Daily Market Price Tracker & AI Assistant',
+    category: 'Business',
+    client: 'BazarBD (Bangladesh · DAM & TCB Live)',
+    year: '2026',
+    loadSpeed: '99 PageSpeed · 0.9s LCP',
+    imageUrl: '/src/assets/images/portfolio_bazarbd_app_1797410999866.jpg',
+    summary:
+      'Designed and engineered a real-time daily grocery & essentials market price platform across 8 major Bangladeshi markets backed by DAM & TCB verified data—featuring 51+ essentials, price-history charts, market comparison tools, AI price assistant, bilingual EN/বাংলা interface, smart shopping basket calculator, and Admin panel.',
+    stack: ['React.js', 'TypeScript', 'Tailwind CSS', 'Gemini AI Assistant', 'EN / বাংলা Bilingual'],
+    outcomes: [
+      '51+ essential groceries tracked live across 8 major markets with DAM & TCB verification',
+      'Interactive price-history charts, market price comparison & top price-drop alerts',
+      'Smart Shopping Basket (বাজারের থলে) calculator + AI Price Assistant & Admin editor',
+    ],
+    beforeAfter: {
+      metricLabel: 'Daily Market Price Discovery & Comparison',
+      beforeValue: 'Unverified Word-of-Mouth',
+      afterValue: 'Live DAM/TCB · 0.9s LCP',
+    },
+    liveUrl: 'https://bdbazar-three.vercel.app/',
+  },
+  {
+    id: 'proj-foodron-bd',
+    title: 'Foodron BD — Multi-Vendor Food Delivery Marketplace',
+    category: 'Restaurant',
+    client: 'Foodron BD (Dhaka, Bangladesh)',
+    year: '2026',
+    loadSpeed: '98 PageSpeed · 1.0s LCP',
+    imageUrl: '/src/assets/images/portfolio_foodron_bd_1797410779819.jpg',
+    summary:
+      'Built a full-stack multi-vendor food delivery marketplace serving Dhaka (Gulshan, Banani, Bashundhara R/A) featuring live restaurant & GPS map discovery, daily promo vouchers, sticky multi-item cart, bKash/Nagad/SSLCommerz payments, live rider ETA tracking, plus Restaurant Partner, Rider & Super Admin portals.',
+    stack: ['React.js', 'TypeScript', 'Tailwind CSS', 'Live Map & GPS', 'bKash · Nagad · COD'],
+    outcomes: [
+      '15+ verified Dhaka restaurant branches with real-time open/closed filtering & deals',
+      'Live GPS rider ETA tracking, promo voucher engine (50% off), and one-tap menu cart',
+      'Dedicated Customer, Restaurant Partner, Rider Job & Super Admin dashboards',
+    ],
+    beforeAfter: {
+      metricLabel: 'Discovery Speed & Multi-Vendor Ordering',
+      beforeValue: 'Static PDF Menu',
+      afterValue: '98 Score · Live Map & GPS',
+    },
+    liveUrl: 'https://foodron.vercel.app/',
+  },
   {
     id: 'proj-vertex-business',
     title: 'Vertex Global — Corporate Business Website',

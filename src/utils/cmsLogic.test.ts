@@ -8,6 +8,7 @@ import {
   isAuthorizedAdminEmail,
   isSafeUrl,
   mergeWithDefaultCmsConfig,
+  moveArrayItemById,
   removeArrayItemById,
   resolveDisplayValue,
   sanitizeCmsConfigForSave,
@@ -58,7 +59,7 @@ test('validateSupabaseAdminEmailInput authorizes only owner email and normalizes
 });
 
 test('isSafeUrl blocks javascript and data URIs while allowing https and relative paths', () => {
-  assert.equal(isSafeUrl('https://www.fiverr.com/rakib_wp_expert'), true);
+  assert.equal(isSafeUrl('https://www.fiverr.com/s/L3vp4z7'), true);
   assert.equal(isSafeUrl('/assets/aistudio/cv.pdf'), true);
   assert.equal(isSafeUrl('mailto:raqkibrony@gmail.com'), true);
   assert.equal(isSafeUrl('javascript:alert(1)'), false);
@@ -76,7 +77,7 @@ test('sanitizeCmsConfigForSave clamps oversized strings, strips bad URLs, and se
 
   const sanitized = sanitizeCmsConfigForSave(draft, 'uid_123');
   assert.equal(sanitized.hero.greetingName.length, 80);
-  assert.equal(sanitized.hero.fiverrUrl, 'https://www.fiverr.com/rakib_wp_expert');
+  assert.equal(sanitized.hero.fiverrUrl, 'https://www.fiverr.com/s/L3vp4z7');
   assert.equal(sanitized.codingTechnologies[0].level, 100);
   assert.equal(sanitized.fiverrGigs[0].tiers.standard.price, 50000);
   assert.equal(sanitized.fiverrGigs[0].tiers.basic.deliveryDays, 1);
@@ -84,11 +85,16 @@ test('sanitizeCmsConfigForSave clamps oversized strings, strips bad URLs, and se
   assert.equal(sanitized.updatedBy, 'uid_123');
 });
 
-test('mergeWithDefaultCmsConfig safely hydrates partial remote payloads', () => {
+test('mergeWithDefaultCmsConfig safely hydrates partial remote payloads and upgrades legacy Fiverr URL', () => {
   const merged = mergeWithDefaultCmsConfig({
-    hero: { greetingName: 'RAKIB PRO!' },
+    hero: { greetingName: 'RAKIB PRO!', fiverrUrl: 'https://www.fiverr.com/rakib_wp_expert' },
+    contactInfo: { socials: [{ label: 'LinkedIn', href: 'https://www.linkedin.com/' }] },
   });
   assert.equal(merged.hero.greetingName, 'RAKIB PRO!');
+  assert.equal(merged.hero.fiverrUrl, 'https://www.fiverr.com/s/L3vp4z7');
+  assert.ok(
+    merged.contactInfo.socials.some((s) => s.href === 'https://www.behance.net/mdrony202')
+  );
   assert.ok(merged.services.length > 0);
   assert.ok(merged.codingTechnologies.length > 0);
 });
@@ -111,6 +117,30 @@ test('upsertArrayItem, removeArrayItemById, and createSafeId work predictably', 
   assert.equal(removed.length, 2);
   assert.equal(removed.some((i) => i.id === 'a'), false);
 
+  const movedUp = moveArrayItemById(added, 'c', 'up');
+  assert.deepEqual(
+    movedUp.map((i) => i.id),
+    ['a', 'c', 'b']
+  );
+
+  const movedDown = moveArrayItemById(movedUp, 'a', 'down');
+  assert.deepEqual(
+    movedDown.map((i) => i.id),
+    ['c', 'a', 'b']
+  );
+
   const id = createSafeId('inq!@#', 1700000000);
   assert.match(id, /^[a-zA-Z0-9_-]+$/);
+});
+
+test('sanitizeCmsConfigForSave preserves and sanitizes SEO metadata safely', () => {
+  const draft = getDefaultCmsConfig();
+  draft.seo.siteTitle = 'Custom SEO Portfolio Title';
+  draft.seo.ogImageUrl = 'javascript:alert(1)';
+  draft.seo.canonicalUrl = 'https://rhportfolio.vercel.app/';
+
+  const sanitized = sanitizeCmsConfigForSave(draft, 'uid_seo');
+  assert.equal(sanitized.seo.siteTitle, 'Custom SEO Portfolio Title');
+  assert.equal(sanitized.seo.ogImageUrl, draft.hero.portraitUrl);
+  assert.equal(sanitized.seo.canonicalUrl, 'https://rhportfolio.vercel.app/');
 });

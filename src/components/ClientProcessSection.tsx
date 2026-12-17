@@ -82,10 +82,10 @@ export default function ClientProcessSection({ onNavigate }: ClientProcessSectio
                   aria-selected={isSelected}
                   data-testid={`process-step-tab-${step.id}`}
                   onClick={() => setActiveStepId(step.id)}
-                  className={`text-left rounded-xl border p-4 sm:p-5 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E21B70] ${
+                  className={`text-left rounded-xl border p-4 sm:p-5 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E21B70] edge-lighting-card ${
                     isSelected
-                      ? 'border-[#E21B70] bg-[#FDF2F7]'
-                      : 'border-slate-200 bg-slate-50 hover:border-slate-300 hover:bg-white'
+                      ? 'border-[#E21B70] !bg-[#FDF2F7]/90 edge-lighting-card-featured'
+                      : 'border-slate-200 bg-slate-50 hover:border-slate-300 hover:bg-white edge-lighting-card-soft'
                   }`}
                 >
                   <div className="flex items-center justify-between gap-2">
@@ -112,7 +112,7 @@ export default function ClientProcessSection({ onNavigate }: ClientProcessSectio
           <div
             role="tabpanel"
             data-testid="process-step-panel"
-            className="rounded-xl border border-slate-200 bg-slate-50 p-6 sm:p-8 shadow-xs"
+            className="rounded-xl border border-slate-200 bg-slate-50 p-6 sm:p-8 shadow-xs edge-lighting-card edge-lighting-card-soft"
           >
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
               <div className="lg:col-span-7 space-y-5">

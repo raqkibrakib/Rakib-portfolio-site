@@ -28,7 +28,7 @@ export default function TestimonialsSection() {
             return (
               <div
                 key={`${stat.label}-${idx}`}
-                className="rounded-xl border border-slate-200 bg-slate-50 p-5 sm:p-6 space-y-1.5 shadow-2xs"
+                className="rounded-xl border border-slate-200 bg-slate-50 p-5 sm:p-6 space-y-1.5 shadow-2xs edge-lighting-card edge-lighting-card-soft"
               >
                 <p className="font-display text-2xl sm:text-3xl font-extrabold text-[#E21B70] tabular-nums">
                   {stat.value}
@@ -75,7 +75,7 @@ export default function TestimonialsSection() {
           {config.reviews.map((review) => (
             <blockquote
               key={review.id}
-              className="rounded-xl border border-slate-200 bg-slate-50 p-6 sm:p-7 flex flex-col justify-between space-y-6 shadow-xs"
+              className="rounded-xl border border-slate-200 bg-slate-50 p-6 sm:p-7 flex flex-col justify-between space-y-6 shadow-xs edge-lighting-card edge-lighting-card-soft"
             >
               <div className="space-y-4">
                 <div className="flex items-center justify-between">

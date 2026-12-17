@@ -17,6 +17,10 @@
           "type": "object",
           "description": "Public freelancer business contact details and social links."
         },
+        "seo": {
+          "type": "object",
+          "description": "Page title, meta description, keywords, OpenGraph tags, canonical URL, robots directive, and Schema.org service types."
+        },
         "services": {
           "type": "array",
           "description": "Offered WordPress and web development services (up to 20)."

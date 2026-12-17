@@ -125,7 +125,7 @@ export default function SkillsSection() {
                   <div
                     key={card.id}
                     data-testid={`skill-card-${card.id}`}
-                    className="bg-slate-50 border border-slate-200 rounded-xl p-7 sm:p-8 flex flex-col justify-between space-y-6 shadow-xs"
+                    className="bg-slate-50 border border-slate-200 rounded-xl p-7 sm:p-8 flex flex-col justify-between space-y-6 shadow-xs edge-lighting-card edge-lighting-card-soft"
                   >
                     <div className="space-y-5">
                       <div className="inline-block border-b border-[#E21B70] pb-2">
@@ -257,7 +257,7 @@ export default function SkillsSection() {
                     viewport={{ once: true, amount: 'some' }}
                     transition={{ duration: 0.2, delay: Math.min(idx * 0.015, 0.12), ease: [0.16, 1, 0.3, 1] }}
                     whileHover={{ y: -2 }}
-                    className="rounded-lg border border-slate-200 bg-white p-4 space-y-2.5 shadow-2xs hover:border-[#E21B70]/40 hover:shadow-sm transition-shadow"
+                    className="rounded-lg border border-slate-200 bg-white p-4 space-y-2.5 shadow-2xs hover:border-[#E21B70]/40 hover:shadow-sm transition-shadow edge-lighting-card"
                   >
                     <div className="flex items-center justify-between gap-2">
                       <span className="font-display text-sm font-bold text-slate-950 truncate">
@@ -311,7 +311,7 @@ export default function SkillsSection() {
                   return (
                     <div
                       key={pillar.id}
-                      className="rounded-lg border border-slate-200 bg-white p-5 space-y-2 shadow-2xs"
+                      className="rounded-lg border border-slate-200 bg-white p-5 space-y-2 shadow-2xs edge-lighting-card"
                     >
                       <p className="text-[11px] font-mono font-semibold uppercase tracking-wider text-[#C4145F]">
                         {resolveDisplayValue(
@@ -355,7 +355,7 @@ export default function SkillsSection() {
                 return (
                   <div
                     key={edu.id}
-                    className="bg-slate-50 border border-slate-200 rounded-xl p-7 sm:p-8 space-y-5 shadow-xs"
+                    className="bg-slate-50 border border-slate-200 rounded-xl p-7 sm:p-8 space-y-5 shadow-xs edge-lighting-card edge-lighting-card-soft"
                   >
                     <div className="inline-block border-b border-[#E21B70] pb-2">
                       <span className="inline-flex items-center gap-1.5 text-sm font-semibold text-slate-800">

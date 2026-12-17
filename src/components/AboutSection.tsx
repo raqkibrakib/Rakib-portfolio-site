@@ -86,7 +86,7 @@ export default function AboutSection({ onNavigate }: AboutSectionProps) {
             whileInView={{ opacity: 1, y: 0 }}
             viewport={{ once: true, amount: 0.25 }}
             transition={{ duration: 0.45, delay: 0.05, ease: [0.16, 1, 0.3, 1] }}
-            className="lg:col-span-6 flex flex-col justify-between space-y-6 bg-slate-50 border border-slate-200 rounded-xl p-7 sm:p-8 shadow-sm"
+            className="lg:col-span-6 flex flex-col justify-between space-y-6 bg-slate-50 border border-slate-200 rounded-xl p-7 sm:p-8 shadow-sm edge-lighting-card edge-lighting-card-soft"
           >
             <div className="space-y-4">
               <div className="flex flex-wrap items-center justify-between gap-2">
@@ -152,6 +152,20 @@ export default function AboutSection({ onNavigate }: AboutSectionProps) {
                   <span>{t.about.fiverrProfile}</span>
                   <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
                 </a>
+
+                <a
+                  href={
+                    config.contactInfo.socials.find((s) =>
+                      s.label.toLowerCase().includes('behance')
+                    )?.href || 'https://www.behance.net/mdrony202'
+                  }
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1.5 px-3 py-2.5 text-sm font-semibold text-[#1769FF] hover:text-[#0050E0] transition-colors whitespace-nowrap shrink-0"
+                >
+                  <span>Behance</span>
+                  <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
+                </a>
               </div>
             </div>
           </motion.div>
@@ -168,7 +182,7 @@ export default function AboutSection({ onNavigate }: AboutSectionProps) {
               aria-hidden="true"
               className="bg-brand-dots absolute top-0 right-0 h-44 w-44 opacity-85"
             />
-            <div className="relative z-10 w-full rounded-xl border border-slate-200 bg-white p-5 sm:p-6 shadow-xl flex flex-col justify-between gap-5">
+            <div className="relative z-10 w-full rounded-xl border border-slate-200 bg-white p-5 sm:p-6 shadow-xl flex flex-col justify-between gap-5 edge-lighting-card">
               {/* Interactive Responsive Breakpoint Switcher */}
               <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 pb-4">
                 <div>
@@ -217,24 +231,26 @@ export default function AboutSection({ onNavigate }: AboutSectionProps) {
               {/* Resizable Device Preview Frame */}
               <div className="flex-1 flex items-center justify-center rounded-lg bg-slate-100 border border-slate-200 p-4 min-h-[230px]">
                 <div
-                  className={`${frameWidthClass} transition-all duration-300 overflow-hidden rounded-md border border-slate-300 bg-white shadow-md`}
+                  className={`${frameWidthClass} transition-all duration-300 rounded-md border border-slate-300 bg-white shadow-md edge-lighting-image`}
                 >
-                  <div className="flex items-center justify-between bg-slate-50 px-3 py-1.5 border-b border-slate-200">
-                    <span className="text-[10px] font-mono text-slate-600">
-                      {t.about.viewportWidthLabels[viewportMode]}
-                    </span>
-                    <span className="text-[10px] font-mono font-semibold text-[#C4145F]">
-                      {t.about.speedBadge}
-                    </span>
-                  </div>
-                  <div className="aspect-[16/10] w-full overflow-hidden">
-                    <img
-                      src={showcaseImage}
-                      alt="Responsive WordPress business website preview crafted in Elementor Pro"
-                      loading="lazy"
-                      referrerPolicy="no-referrer"
-                      className="h-full w-full object-cover"
-                    />
+                  <div className="overflow-hidden rounded-[inherit]">
+                    <div className="flex items-center justify-between bg-slate-50 px-3 py-1.5 border-b border-slate-200">
+                      <span className="text-[10px] font-mono text-slate-600">
+                        {t.about.viewportWidthLabels[viewportMode]}
+                      </span>
+                      <span className="text-[10px] font-mono font-semibold text-[#C4145F]">
+                        {t.about.speedBadge}
+                      </span>
+                    </div>
+                    <div className="aspect-[16/10] w-full overflow-hidden">
+                      <img
+                        src={showcaseImage}
+                        alt="Responsive WordPress business website preview crafted in Elementor Pro"
+                        loading="lazy"
+                        referrerPolicy="no-referrer"
+                        className="h-full w-full object-cover"
+                      />
+                    </div>
                   </div>
                 </div>
               </div>

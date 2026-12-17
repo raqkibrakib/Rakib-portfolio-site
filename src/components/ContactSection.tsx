@@ -258,7 +258,7 @@ export default function ContactSection({
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
           {/* Left Column: Live Editable Contact Details & Socials */}
           <div className="lg:col-span-5 space-y-5">
-            <div className="rounded-xl border border-slate-200 bg-slate-50 p-6 space-y-5 shadow-xs">
+            <div className="rounded-xl border border-slate-200 bg-slate-50 p-6 space-y-5 shadow-xs edge-lighting-card edge-lighting-card-soft">
               <div className="flex items-start gap-3.5">
                 <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-md bg-[#E21B70]/10 text-[#C4145F]">
                   <Mail className="h-5 w-5" aria-hidden="true" />
@@ -353,24 +353,32 @@ export default function ContactSection({
                     <span>{t.contact.whatsappBtn}</span>
                   </a>
 
-                  {contactInfo.socials.map((social, idx) => (
-                    <a
-                      key={`${social.label}-${idx}`}
-                      href={social.href}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="inline-flex items-center gap-1.5 rounded-md border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 hover:border-[#E21B70] hover:text-[#E21B70] transition-colors"
-                    >
-                      <span>{social.label}</span>
-                    </a>
-                  ))}
+                  {contactInfo.socials.map((social, idx) => {
+                    const isBehance = social.label.trim().toLowerCase() === 'behance';
+                    return (
+                      <a
+                        key={`${social.label}-${idx}`}
+                        href={social.href}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className={
+                          isBehance
+                            ? 'inline-flex items-center gap-1.5 rounded-md bg-[#1769FF] px-3.5 py-2 text-xs font-bold text-white hover:bg-[#0050E0] transition-colors'
+                            : 'inline-flex items-center gap-1.5 rounded-md border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 hover:border-[#E21B70] hover:text-[#E21B70] transition-colors'
+                        }
+                      >
+                        <span>{social.label}</span>
+                        {isBehance && <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />}
+                      </a>
+                    );
+                  })}
                 </div>
               </div>
             </div>
           </div>
 
           {/* Right Column: Validated Contact Form (persisted to Firestore inquiries) */}
-          <div className="lg:col-span-7 rounded-xl border border-slate-200 bg-slate-50 p-6 sm:p-8 shadow-xs">
+          <div className="lg:col-span-7 rounded-xl border border-slate-200 bg-slate-50 p-6 sm:p-8 shadow-xs edge-lighting-card edge-lighting-card-soft">
             {submittedData ? (
               <div className="space-y-5 py-6" role="status" aria-live="polite">
                 <div className="inline-flex h-12 w-12 items-center justify-center rounded-full bg-[#E21B70]/10 text-[#C4145F]">
