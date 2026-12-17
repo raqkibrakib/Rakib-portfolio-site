@@ -85,15 +85,29 @@ test('sanitizeCmsConfigForSave clamps oversized strings, strips bad URLs, and se
   assert.equal(sanitized.updatedBy, 'uid_123');
 });
 
-test('mergeWithDefaultCmsConfig safely hydrates partial remote payloads and upgrades legacy Fiverr URL', () => {
+test('mergeWithDefaultCmsConfig safely hydrates partial remote payloads and upgrades legacy Fiverr, Facebook, and Instagram URLs', () => {
   const merged = mergeWithDefaultCmsConfig({
     hero: { greetingName: 'RAKIB PRO!', fiverrUrl: 'https://www.fiverr.com/rakib_wp_expert' },
-    contactInfo: { socials: [{ label: 'LinkedIn', href: 'https://www.linkedin.com/' }] },
+    contactInfo: {
+      socials: [
+        { label: 'LinkedIn', href: 'https://www.linkedin.com/' },
+        { label: 'Facebook', href: 'https://www.facebook.com/' },
+        { label: 'Instagram', href: 'https://www.instagram.com/' },
+      ],
+    },
   });
   assert.equal(merged.hero.greetingName, 'RAKIB PRO!');
   assert.equal(merged.hero.fiverrUrl, 'https://www.fiverr.com/s/L3vp4z7');
   assert.ok(
     merged.contactInfo.socials.some((s) => s.href === 'https://www.behance.net/mdrony202')
+  );
+  assert.ok(
+    merged.contactInfo.socials.some((s) => s.href === 'https://www.facebook.com/mdrakib.roni.1')
+  );
+  assert.ok(
+    merged.contactInfo.socials.some(
+      (s) => s.href === 'https://www.instagram.com/mdrakib2591/?hl=en'
+    )
   );
   assert.ok(merged.services.length > 0);
   assert.ok(merged.codingTechnologies.length > 0);

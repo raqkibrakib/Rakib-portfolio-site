@@ -10,10 +10,12 @@ import {
   CodingTechCategory,
   CodingTechItem,
   EXPERIENCE_CARDS,
+  FACEBOOK_PROFILE_URL,
   FIVERR_GIGS,
   FIVERR_PROFILE_URL,
   FIVERR_REVIEWS,
   FiverrGig,
+  INSTAGRAM_PROFILE_URL,
   PORTFOLIO_PROJECTS,
   PortfolioProject,
   SERVICES_LIST,
@@ -297,7 +299,24 @@ export function mergeWithDefaultCmsConfig(raw: unknown): PortfolioCmsConfig {
         if (!Array.isArray(data.contactInfo?.socials)) {
           return defaults.contactInfo.socials;
         }
-        const existing = data.contactInfo.socials.slice(0, 10);
+        const existing = data.contactInfo.socials.slice(0, 10).map((item) => {
+          if (!item || typeof item !== 'object') return item;
+          const label = typeof item.label === 'string' ? item.label.trim().toLowerCase() : '';
+          const href = typeof item.href === 'string' ? item.href.trim() : '';
+          if (
+            (label === 'facebook' || href.includes('facebook.com')) &&
+            (!href || /^https?:\/\/(www\.)?facebook\.com\/?$/i.test(href))
+          ) {
+            return { ...item, label: item.label || 'Facebook', href: FACEBOOK_PROFILE_URL };
+          }
+          if (
+            (label === 'instagram' || href.includes('instagram.com')) &&
+            (!href || /^https?:\/\/(www\.)?instagram\.com\/?$/i.test(href))
+          ) {
+            return { ...item, label: item.label || 'Instagram', href: INSTAGRAM_PROFILE_URL };
+          }
+          return item;
+        });
         const hasBehance = existing.some(
           (item) =>
             item &&
@@ -305,8 +324,30 @@ export function mergeWithDefaultCmsConfig(raw: unknown): PortfolioCmsConfig {
             (item.label.toLowerCase().includes('behance') ||
               (typeof item.href === 'string' && item.href.toLowerCase().includes('behance.net')))
         );
-        if (hasBehance) return existing;
-        return [{ label: 'Behance', href: BEHANCE_PROFILE_URL }, ...existing].slice(0, 10);
+        const withBehance = hasBehance
+          ? existing
+          : [{ label: 'Behance', href: BEHANCE_PROFILE_URL }, ...existing];
+        const hasFacebook = withBehance.some(
+          (item) =>
+            item &&
+            typeof item.label === 'string' &&
+            (item.label.toLowerCase().includes('facebook') ||
+              (typeof item.href === 'string' && item.href.toLowerCase().includes('facebook.com')))
+        );
+        const withFacebook = hasFacebook
+          ? withBehance
+          : [...withBehance, { label: 'Facebook', href: FACEBOOK_PROFILE_URL }];
+        const hasInstagram = withFacebook.some(
+          (item) =>
+            item &&
+            typeof item.label === 'string' &&
+            (item.label.toLowerCase().includes('instagram') ||
+              (typeof item.href === 'string' && item.href.toLowerCase().includes('instagram.com')))
+        );
+        return (hasInstagram
+          ? withFacebook
+          : [...withFacebook, { label: 'Instagram', href: INSTAGRAM_PROFILE_URL }]
+        ).slice(0, 10);
       })(),
     },
     seo: {

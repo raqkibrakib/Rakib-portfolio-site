@@ -175,6 +175,8 @@ export const CV_PDF_URL = '/assets/aistudio/cv_final_51cd1dc8.pdf';
 
 export const FIVERR_PROFILE_URL = 'https://www.fiverr.com/s/L3vp4z7';
 export const BEHANCE_PROFILE_URL = 'https://www.behance.net/mdrony202';
+export const FACEBOOK_PROFILE_URL = 'https://www.facebook.com/mdrakib.roni.1';
+export const INSTAGRAM_PROFILE_URL = 'https://www.instagram.com/mdrakib2591/?hl=en';
 
 export const CONTACT_INFO = {
   fullName: 'Rakib Hossain',
@@ -187,8 +189,8 @@ export const CONTACT_INFO = {
   socials: [
     { label: 'Behance', href: BEHANCE_PROFILE_URL },
     { label: 'LinkedIn', href: 'https://www.linkedin.com/' },
-    { label: 'Facebook', href: 'https://www.facebook.com/' },
-    { label: 'Instagram', href: 'https://www.instagram.com/' },
+    { label: 'Facebook', href: FACEBOOK_PROFILE_URL },
+    { label: 'Instagram', href: INSTAGRAM_PROFILE_URL },
     { label: 'Twitter', href: 'https://twitter.com/' },
     { label: 'Pinterest', href: 'https://www.pinterest.com/' },
   ],
