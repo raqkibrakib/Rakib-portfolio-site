@@ -12,6 +12,7 @@ import { CodingTechCategory, EDUCATION_CARDS } from '../data/portfolioData';
 import { useLanguage } from '../context/LanguageContext';
 import { useCms } from '../context/CmsContext';
 import { filterCodingTechnologies, resolveDisplayValue } from '../utils/cmsLogic';
+import ResponsiveCardSlider from './ResponsiveCardSlider';
 import TechToolsMarquee from './TechToolsMarquee';
 
 type SkillsTab = 'experience' | 'education';
@@ -101,7 +102,13 @@ export default function SkillsSection() {
             transition={{ duration: 0.18, ease: [0.16, 1, 0.3, 1] }}
             className="space-y-8"
           >
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 items-stretch">
+            <ResponsiveCardSlider
+              itemsCount={config.skillCards.length}
+              ariaLabel="WordPress experience cards"
+              desktopGridClass="lg:grid lg:grid-cols-2 lg:gap-6 items-stretch"
+              resetKey={activeTab}
+              testId="skills-experience-slider"
+            >
               {config.skillCards.map((card) => {
                 const isExpanded = Boolean(expandedCards[card.id]);
                 const visibleItems = isExpanded
@@ -125,7 +132,7 @@ export default function SkillsSection() {
                   <div
                     key={card.id}
                     data-testid={`skill-card-${card.id}`}
-                    className="bg-slate-50 border border-slate-200 rounded-xl p-7 sm:p-8 flex flex-col justify-between space-y-6 shadow-xs edge-lighting-card edge-lighting-card-soft"
+                    className="snap-start shrink-0 w-[88%] sm:w-[68%] md:w-[50%] lg:w-auto bg-slate-50 border border-slate-200 rounded-xl p-7 sm:p-8 flex flex-col justify-between space-y-6 shadow-xs edge-lighting-card edge-lighting-card-soft"
                   >
                     <div className="space-y-5">
                       <div className="inline-block border-b border-[#E21B70] pb-2">
@@ -192,7 +199,7 @@ export default function SkillsSection() {
                   </div>
                 );
               })}
-            </div>
+            </ResponsiveCardSlider>
 
             {/* Interactive Coding Website Technology Stack Matrix */}
             <div
@@ -304,14 +311,19 @@ export default function SkillsSection() {
                 </a>
               </div>
 
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+              <ResponsiveCardSlider
+                itemsCount={config.workPillars.length}
+                ariaLabel="Core WordPress and development specialties"
+                desktopGridClass="lg:grid lg:grid-cols-3 lg:gap-4"
+                testId="skills-pillars-slider"
+              >
                 {config.workPillars.map((pillar) => {
                   const localizedPillar = t.skills.pillars[pillar.id];
                   const defaultPillar = defaultConfig.workPillars.find((p) => p.id === pillar.id);
                   return (
                     <div
                       key={pillar.id}
-                      className="rounded-lg border border-slate-200 bg-white p-5 space-y-2 shadow-2xs edge-lighting-card"
+                      className="snap-start shrink-0 w-[86%] sm:w-[60%] md:w-[48%] lg:w-auto rounded-lg border border-slate-200 bg-white p-5 space-y-2 shadow-2xs edge-lighting-card"
                     >
                       <p className="text-[11px] font-mono font-semibold uppercase tracking-wider text-[#C4145F]">
                         {resolveDisplayValue(
@@ -337,7 +349,7 @@ export default function SkillsSection() {
                     </div>
                   );
                 })}
-              </div>
+              </ResponsiveCardSlider>
             </div>
           </motion.div>
         ) : (

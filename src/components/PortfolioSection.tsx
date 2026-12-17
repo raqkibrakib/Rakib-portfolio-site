@@ -30,6 +30,7 @@ import {
 } from '../utils/portfolioLogic';
 import { useLanguage } from '../context/LanguageContext';
 import { useCms } from '../context/CmsContext';
+import ResponsiveCardSlider from './ResponsiveCardSlider';
 
 interface PortfolioSectionProps {
   onOpenProject: (project: PortfolioProject) => void;
@@ -129,8 +130,14 @@ export default function PortfolioSection({
           </div>
         </div>
 
-        {/* Portfolio Grid */}
-        <motion.div layout className="grid grid-cols-1 md:grid-cols-6 gap-6">
+        {/* Portfolio Grid on Desktop; Swipeable Slider on Mobile & Tablet */}
+        <ResponsiveCardSlider
+          itemsCount={filteredProjects.length}
+          ariaLabel="Featured portfolio projects"
+          desktopGridClass="lg:grid lg:grid-cols-6 lg:gap-6"
+          resetKey={selectedCategory}
+          testId="portfolio-projects-slider"
+        >
           {filteredProjects.map((project, index) => {
             const total = filteredProjects.length;
             let isTwoColCard = false;
@@ -141,12 +148,11 @@ export default function PortfolioSection({
             } else if (total % 3 === 2) {
               isTwoColCard = index < 2;
             }
-            const spanClass = isTwoColCard ? 'md:col-span-3' : 'md:col-span-2';
+            const spanClass = isTwoColCard ? 'lg:col-span-3' : 'lg:col-span-2';
 
             return (
               <motion.button
                 key={project.id}
-                layout
                 type="button"
                 initial={{ opacity: 0.75, y: 10 }}
                 whileInView={{ opacity: 1, y: 0 }}
@@ -159,7 +165,7 @@ export default function PortfolioSection({
                 whileHover={{ y: -4 }}
                 whileTap={{ scale: 0.99 }}
                 onClick={() => onOpenProject(project)}
-                className={`${spanClass} group relative text-left rounded-xl border border-slate-200 bg-white shadow-xs hover:border-[#E21B70]/60 hover:shadow-lg transition-shadow focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E21B70] edge-lighting-card`}
+                className={`snap-start shrink-0 w-[88%] sm:w-[68%] md:w-[50%] lg:w-auto ${spanClass} group relative text-left rounded-xl border border-slate-200 bg-white shadow-xs hover:border-[#E21B70]/60 hover:shadow-lg transition-shadow focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E21B70] edge-lighting-card`}
               >
                 <div className="w-full overflow-hidden rounded-[calc(0.75rem-1px)]">
                 <div className="relative aspect-[16/10] w-full overflow-hidden bg-slate-100">
@@ -223,7 +229,7 @@ export default function PortfolioSection({
               </motion.button>
             );
           })}
-        </motion.div>
+        </ResponsiveCardSlider>
 
         <div className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-slate-200 bg-slate-50 px-5 py-4 edge-lighting-card edge-lighting-card-soft">
           <p className="text-xs sm:text-sm text-slate-700">
@@ -289,7 +295,12 @@ export default function PortfolioSection({
           </p>
         </motion.div>
 
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-7 items-stretch">
+        <ResponsiveCardSlider
+          itemsCount={config.fiverrGigs.filter((gig) => gig.id !== 'gig-custom-coding').length}
+          ariaLabel="Featured Fiverr gig packages"
+          desktopGridClass="lg:grid lg:grid-cols-2 lg:gap-7 items-stretch"
+          testId="fiverr-gigs-slider"
+        >
           {config.fiverrGigs
             .filter((gig) => gig.id !== 'gig-custom-coding')
             .map((gig, gigIndex) => {
@@ -310,7 +321,7 @@ export default function PortfolioSection({
                   ease: [0.16, 1, 0.3, 1],
                 }}
                 whileHover={{ y: -4 }}
-                className="group bg-white text-slate-900 rounded-2xl border border-slate-200 shadow-sm hover:shadow-xl hover:shadow-slate-200/70 hover:border-slate-300 transition-shadow duration-200 flex flex-col h-full edge-lighting-card"
+                className="snap-start shrink-0 w-[88%] sm:w-[68%] md:w-[50%] lg:w-auto group bg-white text-slate-900 rounded-2xl border border-slate-200 shadow-sm hover:shadow-xl hover:shadow-slate-200/70 hover:border-slate-300 transition-shadow duration-200 flex flex-col h-full edge-lighting-card"
               >
                 <div className="flex flex-1 flex-col overflow-hidden rounded-[calc(1rem-1px)]">
                 {/* Media-First Framed Banner */}
@@ -499,7 +510,7 @@ export default function PortfolioSection({
               </motion.article>
             );
           })}
-        </div>
+        </ResponsiveCardSlider>
       </div>
 
       {/* Lightbox Modal for Enlarged Fiverr Gig Banner */}

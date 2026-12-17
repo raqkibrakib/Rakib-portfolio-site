@@ -5,6 +5,7 @@ import { SelectedPackageSnapshot } from '../utils/portfolioLogic';
 import { useLanguage } from '../context/LanguageContext';
 import { useCms } from '../context/CmsContext';
 import { resolveDisplayValue } from '../utils/cmsLogic';
+import ResponsiveCardSlider from './ResponsiveCardSlider';
 import ServicePackagesGrid from './ServicePackagesGrid';
 
 interface ServicesSectionProps {
@@ -79,64 +80,71 @@ export default function ServicesSection({
             </span>
           </div>
 
-          <div className="mt-8 grid grid-cols-1 md:grid-cols-2 gap-5">
-            {config.services.map((service, index) => {
-              const localized = t.services.items[service.id];
-              const defaultSvc = defaultConfig.services.find((s) => s.id === service.id);
-              const title = resolveDisplayValue(defaultSvc?.title, localized?.title, service.title);
-              const description = resolveDisplayValue(
-                defaultSvc?.description,
-                localized?.description,
-                service.description
-              );
-              const hint = resolveDisplayValue(
-                defaultSvc?.deliverableHint,
-                localized?.deliverableHint,
-                service.deliverableHint
-              );
+          <div className="mt-8">
+            <ResponsiveCardSlider
+              itemsCount={config.services.length}
+              ariaLabel="WordPress and web design services"
+              desktopGridClass="lg:grid lg:grid-cols-2 lg:gap-5"
+              testId="services-slider"
+            >
+              {config.services.map((service, index) => {
+                const localized = t.services.items[service.id];
+                const defaultSvc = defaultConfig.services.find((s) => s.id === service.id);
+                const title = resolveDisplayValue(defaultSvc?.title, localized?.title, service.title);
+                const description = resolveDisplayValue(
+                  defaultSvc?.description,
+                  localized?.description,
+                  service.description
+                );
+                const hint = resolveDisplayValue(
+                  defaultSvc?.deliverableHint,
+                  localized?.deliverableHint,
+                  service.deliverableHint
+                );
 
-              return (
-                <motion.button
-                  key={service.id}
-                  type="button"
-                  initial={{ opacity: 0, y: 14 }}
-                  whileInView={{ opacity: 1, y: 0 }}
-                  viewport={{ once: true, amount: 0.1 }}
-                  transition={{
-                    duration: 0.35,
-                    delay: Math.min(index * 0.04, 0.2),
-                    ease: [0.16, 1, 0.3, 1],
-                  }}
-                  whileHover={{ y: -3 }}
-                  whileTap={{ scale: 0.99 }}
-                  onClick={() => onSelectService(service)}
-                  className="group flex flex-col justify-between text-left rounded-lg border border-slate-200 bg-white p-5 hover:border-[#E21B70]/60 hover:bg-[#FDF2F7]/30 transition-colors duration-150 shadow-2xs hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E21B70] edge-lighting-card"
-                >
-                  <div className="space-y-2.5">
-                    <div className="flex items-start justify-between gap-3">
-                      <div className="flex items-center gap-2.5">
-                        <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded bg-[#E21B70]/10 text-[#C4145F] text-xs font-mono font-bold tabular-nums">
-                          {String(index + 1).padStart(2, '0')}
-                        </span>
-                        <h4 className="font-display text-base font-bold text-slate-950 group-hover:text-[#E21B70] transition-colors">
-                          {title}
-                        </h4>
+                return (
+                  <motion.button
+                    key={service.id}
+                    type="button"
+                    initial={{ opacity: 0, y: 14 }}
+                    whileInView={{ opacity: 1, y: 0 }}
+                    viewport={{ once: true, amount: 0.1 }}
+                    transition={{
+                      duration: 0.35,
+                      delay: Math.min(index * 0.04, 0.2),
+                      ease: [0.16, 1, 0.3, 1],
+                    }}
+                    whileHover={{ y: -3 }}
+                    whileTap={{ scale: 0.99 }}
+                    onClick={() => onSelectService(service)}
+                    className="snap-start shrink-0 w-[86%] sm:w-[58%] md:w-[48%] lg:w-auto group flex flex-col justify-between text-left rounded-lg border border-slate-200 bg-white p-5 hover:border-[#E21B70]/60 hover:bg-[#FDF2F7]/30 transition-colors duration-150 shadow-2xs hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E21B70] edge-lighting-card"
+                  >
+                    <div className="space-y-2.5">
+                      <div className="flex items-start justify-between gap-3">
+                        <div className="flex items-center gap-2.5">
+                          <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded bg-[#E21B70]/10 text-[#C4145F] text-xs font-mono font-bold tabular-nums">
+                            {String(index + 1).padStart(2, '0')}
+                          </span>
+                          <h4 className="font-display text-base font-bold text-slate-950 group-hover:text-[#E21B70] transition-colors">
+                            {title}
+                          </h4>
+                        </div>
+                        <ArrowUpRight
+                          className="h-4 w-4 shrink-0 text-slate-400 group-hover:text-[#E21B70] group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-transform duration-150"
+                          aria-hidden="true"
+                        />
                       </div>
-                      <ArrowUpRight
-                        className="h-4 w-4 shrink-0 text-slate-400 group-hover:text-[#E21B70] group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-transform duration-150"
-                        aria-hidden="true"
-                      />
+                      <p className="text-sm leading-relaxed text-slate-600">{description}</p>
                     </div>
-                    <p className="text-sm leading-relaxed text-slate-600">{description}</p>
-                  </div>
 
-                  <div className="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between text-xs text-slate-500">
-                    <span>{hint}</span>
-                    <span className="font-semibold text-[#C4145F]">{t.services.requestQuote}</span>
-                  </div>
-                </motion.button>
-              );
-            })}
+                    <div className="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between text-xs text-slate-500">
+                      <span>{hint}</span>
+                      <span className="font-semibold text-[#C4145F]">{t.services.requestQuote}</span>
+                    </div>
+                  </motion.button>
+                );
+              })}
+            </ResponsiveCardSlider>
           </div>
         </motion.div>
 

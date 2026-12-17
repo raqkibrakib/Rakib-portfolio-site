@@ -4,6 +4,7 @@ import { ArrowRight, Check, Clock, ExternalLink, RefreshCw } from 'lucide-react'
 import { FiverrGig, GigTierKey } from '../data/portfolioData';
 import { useLanguage } from '../context/LanguageContext';
 import { useCms } from '../context/CmsContext';
+import ResponsiveCardSlider from './ResponsiveCardSlider';
 import {
   SelectedPackageSnapshot,
   buildPackageInquiryPrefill,
@@ -104,14 +105,20 @@ export default function ServicePackagesGrid({ onSelectPackage }: ServicePackages
         </div>
       </div>
 
-      {/* 3-Column Side-by-Side Pricing Cards: Basic | Standard | Premium */}
+      {/* 3-Column Side-by-Side Pricing Cards on Desktop; Swipeable Slider on Mobile & Tablet */}
       <motion.div
         key={activeGig.id}
         initial={{ opacity: 0.6, y: 6 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.18, ease: [0.16, 1, 0.3, 1] }}
-        className="grid grid-cols-1 lg:grid-cols-3 gap-6 items-stretch"
       >
+        <ResponsiveCardSlider
+          itemsCount={TIER_ORDER.length}
+          ariaLabel="Website service pricing packages"
+          desktopGridClass="lg:grid lg:grid-cols-3 lg:gap-6 items-stretch"
+          resetKey={activeGig.id}
+          testId="service-packages-slider"
+        >
         {TIER_ORDER.map((tierKey, idx) => {
           const tier = getGigTierDetails(activeGig, tierKey);
           const isStandard = tierKey === 'standard';
@@ -133,7 +140,7 @@ export default function ServicePackagesGrid({ onSelectPackage }: ServicePackages
                 ease: [0.16, 1, 0.3, 1],
               }}
               whileHover={{ y: -4 }}
-                className={`flex flex-col rounded-2xl transition-shadow duration-200 edge-lighting-card ${
+                className={`snap-start shrink-0 w-[88%] sm:w-[68%] md:w-[50%] lg:w-auto flex flex-col rounded-2xl transition-shadow duration-200 edge-lighting-card ${
                   isStandard
                     ? 'border border-[#E21B70] bg-white shadow-lg shadow-[#E21B70]/10 hover:shadow-xl hover:shadow-[#E21B70]/15 edge-lighting-card-featured'
                     : isPremium
@@ -260,6 +267,7 @@ export default function ServicePackagesGrid({ onSelectPackage }: ServicePackages
               </motion.article>
             );
           })}
+        </ResponsiveCardSlider>
       </motion.div>
 
       {/* Bottom Assurance & Budget Estimator Link Strip */}

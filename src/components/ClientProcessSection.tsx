@@ -68,7 +68,7 @@ export default function ClientProcessSection({ onNavigate }: ClientProcessSectio
           <div
             role="tablist"
             aria-label="Client project delivery workflow steps"
-            className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3"
+            className="flex overflow-x-auto snap-x snap-mandatory scroll-smooth no-scrollbar gap-3 px-2 py-3 -mx-2 -my-3 lg:overflow-visible lg:p-0 lg:m-0 lg:grid lg:grid-cols-4"
           >
             {CLIENT_PROCESS_STEPS.map((step) => {
               const isSelected = step.id === activeStep.id;
@@ -82,7 +82,7 @@ export default function ClientProcessSection({ onNavigate }: ClientProcessSectio
                   aria-selected={isSelected}
                   data-testid={`process-step-tab-${step.id}`}
                   onClick={() => setActiveStepId(step.id)}
-                  className={`text-left rounded-xl border p-4 sm:p-5 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E21B70] edge-lighting-card ${
+                  className={`snap-start shrink-0 w-[76%] sm:w-[46%] md:w-[42%] lg:w-auto text-left rounded-xl border p-4 sm:p-5 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E21B70] edge-lighting-card ${
                     isSelected
                       ? 'border-[#E21B70] !bg-[#FDF2F7]/90 edge-lighting-card-featured'
                       : 'border-slate-200 bg-slate-50 hover:border-slate-300 hover:bg-white edge-lighting-card-soft'

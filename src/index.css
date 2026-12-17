@@ -123,11 +123,11 @@
   }
 }
 
-/* Samsung Galaxy-inspired Edge Lighting card surface & traveling perimeter waves */
+/* Samsung Galaxy Edge Glitter card surface & traveling perimeter shimmer */
 .edge-lighting-card {
   --edge-width: 2.5px;
   --edge-inset: -2px;
-  --edge-glow-opacity: 0.36;
+  --edge-glow-opacity: 0.34;
   --edge-glow-blur: 7px;
   position: relative;
   isolation: isolate;
@@ -136,11 +136,11 @@
   background-color: transparent !important;
   box-shadow: 0 6px 24px -6px rgba(15, 23, 42, 0.06);
   animation:
-    edge-lighting-spin 3.2s linear infinite,
-    edge-lighting-boost 2.6s linear infinite paused;
+    edge-lighting-spin 7.5s linear infinite,
+    edge-lighting-boost 9.5s linear infinite paused;
   transition:
-    box-shadow 220ms cubic-bezier(0.16, 1, 0.3, 1),
-    transform 220ms cubic-bezier(0.16, 1, 0.3, 1);
+    box-shadow 240ms cubic-bezier(0.16, 1, 0.3, 1),
+    transform 240ms cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 .edge-lighting-card-soft {
@@ -151,11 +151,11 @@
 .edge-lighting-card-featured {
   --edge-width: 3px;
   --edge-inset: -2.5px;
-  --edge-glow-opacity: 0.48;
+  --edge-glow-opacity: 0.46;
   --edge-glow-blur: 9px;
 }
 
-/* Frosted glass card fill (padding-box) + traveling dual-wave Samsung Edge Lighting border (border-box) */
+/* Frosted glass card fill (padding-box) + Samsung Edge Glitter shimmering wave border (border-box) */
 .edge-lighting-card::before {
   content: "";
   position: absolute;
@@ -170,19 +170,26 @@
     ),
     conic-gradient(
       from calc(var(--edge-angle) + var(--edge-boost)),
-      rgba(148, 163, 184, 0.28) 0deg,
-      #06b6d4 22deg,
-      #3b82f6 56deg,
-      #8b5cf6 90deg,
-      #ec4899 124deg,
-      rgba(148, 163, 184, 0.28) 156deg,
-      rgba(148, 163, 184, 0.28) 182deg,
-      #10b981 206deg,
-      #06b6d4 242deg,
-      #3b82f6 278deg,
-      #ec4899 314deg,
-      rgba(148, 163, 184, 0.28) 346deg,
-      rgba(148, 163, 184, 0.28) 360deg
+      rgba(148, 163, 184, 0.24) 0deg,
+      #06b6d4 18deg,
+      #a5f3fc 30deg,
+      #3b82f6 48deg,
+      #8b5cf6 74deg,
+      #f0abfc 90deg,
+      #ec4899 108deg,
+      #ffffff 120deg,
+      #ec4899 130deg,
+      rgba(148, 163, 184, 0.24) 156deg,
+      rgba(148, 163, 184, 0.24) 182deg,
+      #10b981 202deg,
+      #6ee7b7 216deg,
+      #06b6d4 238deg,
+      #ffffff 252deg,
+      #3b82f6 274deg,
+      #8b5cf6 300deg,
+      #ec4899 322deg,
+      rgba(148, 163, 184, 0.24) 348deg,
+      rgba(148, 163, 184, 0.24) 360deg
     );
   background-origin: border-box;
   background-clip: padding-box, border-box;
@@ -192,10 +199,10 @@
   opacity: 0.98;
   pointer-events: none;
   z-index: -1;
-  transition: opacity 220ms cubic-bezier(0.16, 1, 0.3, 1);
+  transition: opacity 240ms cubic-bezier(0.16, 1, 0.3, 1);
 }
 
-/* Traveling subtle neon aura synchronized outside the card border */
+/* Synchronized outer Edge Glitter halo radiating outside card border */
 .edge-lighting-card::after {
   content: "";
   position: absolute;
@@ -204,17 +211,20 @@
   background: conic-gradient(
     from calc(var(--edge-angle) + var(--edge-boost)),
     transparent 0deg,
-    rgba(6, 182, 212, 0.92) 24deg,
-    rgba(59, 130, 246, 0.92) 58deg,
-    rgba(139, 92, 246, 0.92) 92deg,
-    rgba(236, 72, 153, 0.92) 124deg,
+    rgba(6, 182, 212, 0.88) 20deg,
+    rgba(165, 243, 252, 0.95) 32deg,
+    rgba(59, 130, 246, 0.88) 52deg,
+    rgba(139, 92, 246, 0.88) 80deg,
+    rgba(240, 171, 252, 0.95) 94deg,
+    rgba(236, 72, 153, 0.9) 118deg,
     transparent 156deg,
     transparent 182deg,
-    rgba(16, 185, 129, 0.92) 208deg,
-    rgba(6, 182, 212, 0.92) 244deg,
-    rgba(59, 130, 246, 0.92) 280deg,
-    rgba(236, 72, 153, 0.92) 314deg,
-    transparent 346deg,
+    rgba(16, 185, 129, 0.88) 204deg,
+    rgba(110, 231, 183, 0.95) 218deg,
+    rgba(6, 182, 212, 0.9) 244deg,
+    rgba(59, 130, 246, 0.88) 276deg,
+    rgba(236, 72, 153, 0.88) 318deg,
+    transparent 348deg,
     transparent 360deg
   );
   filter: blur(var(--edge-glow-blur));
@@ -222,16 +232,16 @@
   pointer-events: none;
   z-index: -2;
   transition:
-    opacity 220ms cubic-bezier(0.16, 1, 0.3, 1),
-    filter 220ms cubic-bezier(0.16, 1, 0.3, 1);
+    opacity 240ms cubic-bezier(0.16, 1, 0.3, 1),
+    filter 240ms cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 .edge-lighting-card:hover,
 .edge-lighting-card:focus-visible {
-  --edge-glow-opacity: 0.72;
+  --edge-glow-opacity: 0.68;
   --edge-glow-blur: 11px;
   animation-play-state: running, running;
-  box-shadow: 0 12px 30px -8px rgba(59, 130, 246, 0.18);
+  box-shadow: 0 12px 30px -8px rgba(59, 130, 246, 0.16);
 }
 
 .edge-lighting-card-soft:hover,
@@ -245,22 +255,22 @@
   opacity: 1;
 }
 
-/* Samsung Galaxy-inspired Edge Lighting ring & neon halo tailored for image frames */
+/* Samsung Galaxy Edge Glitter ring & neon halo tailored for image frames */
 .edge-lighting-image {
   --edge-width: 3px;
   --edge-inset: -3px;
-  --edge-glow-opacity: 0.48;
-  --edge-glow-blur: 9px;
+  --edge-glow-opacity: 0.44;
+  --edge-glow-blur: 8px;
   position: relative;
   isolation: isolate;
   contain: style;
   border-color: transparent !important;
   animation:
-    edge-lighting-spin 3.2s linear infinite,
-    edge-lighting-boost 2.6s linear infinite paused;
+    edge-lighting-spin 7.5s linear infinite,
+    edge-lighting-boost 9.5s linear infinite paused;
   transition:
-    box-shadow 220ms cubic-bezier(0.16, 1, 0.3, 1),
-    transform 220ms cubic-bezier(0.16, 1, 0.3, 1);
+    box-shadow 240ms cubic-bezier(0.16, 1, 0.3, 1),
+    transform 240ms cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 .edge-lighting-image::before {
@@ -271,19 +281,26 @@
   border-radius: inherit;
   background: conic-gradient(
     from calc(var(--edge-angle) + var(--edge-boost)),
-    rgba(148, 163, 184, 0.28) 0deg,
-    #06b6d4 22deg,
-    #3b82f6 56deg,
-    #8b5cf6 90deg,
-    #ec4899 124deg,
-    rgba(148, 163, 184, 0.28) 156deg,
-    rgba(148, 163, 184, 0.28) 182deg,
-    #10b981 206deg,
-    #06b6d4 242deg,
-    #3b82f6 278deg,
-    #ec4899 314deg,
-    rgba(148, 163, 184, 0.28) 346deg,
-    rgba(148, 163, 184, 0.28) 360deg
+    rgba(148, 163, 184, 0.24) 0deg,
+    #06b6d4 18deg,
+    #a5f3fc 30deg,
+    #3b82f6 48deg,
+    #8b5cf6 74deg,
+    #f0abfc 90deg,
+    #ec4899 108deg,
+    #ffffff 120deg,
+    #ec4899 130deg,
+    rgba(148, 163, 184, 0.24) 156deg,
+    rgba(148, 163, 184, 0.24) 182deg,
+    #10b981 202deg,
+    #6ee7b7 216deg,
+    #06b6d4 238deg,
+    #ffffff 252deg,
+    #3b82f6 274deg,
+    #8b5cf6 300deg,
+    #ec4899 322deg,
+    rgba(148, 163, 184, 0.24) 348deg,
+    rgba(148, 163, 184, 0.24) 360deg
   );
   -webkit-mask:
     linear-gradient(#fff 0 0) content-box,
@@ -305,17 +322,20 @@
   background: conic-gradient(
     from calc(var(--edge-angle) + var(--edge-boost)),
     transparent 0deg,
-    rgba(6, 182, 212, 0.92) 24deg,
-    rgba(59, 130, 246, 0.92) 58deg,
-    rgba(139, 92, 246, 0.92) 92deg,
-    rgba(236, 72, 153, 0.92) 124deg,
+    rgba(6, 182, 212, 0.88) 20deg,
+    rgba(165, 243, 252, 0.95) 32deg,
+    rgba(59, 130, 246, 0.88) 52deg,
+    rgba(139, 92, 246, 0.88) 80deg,
+    rgba(240, 171, 252, 0.95) 94deg,
+    rgba(236, 72, 153, 0.9) 118deg,
     transparent 156deg,
     transparent 182deg,
-    rgba(16, 185, 129, 0.92) 208deg,
-    rgba(6, 182, 212, 0.92) 244deg,
-    rgba(59, 130, 246, 0.92) 280deg,
-    rgba(236, 72, 153, 0.92) 314deg,
-    transparent 346deg,
+    rgba(16, 185, 129, 0.88) 204deg,
+    rgba(110, 231, 183, 0.95) 218deg,
+    rgba(6, 182, 212, 0.9) 244deg,
+    rgba(59, 130, 246, 0.88) 276deg,
+    rgba(236, 72, 153, 0.88) 318deg,
+    transparent 348deg,
     transparent 360deg
   );
   filter: blur(var(--edge-glow-blur));
@@ -323,16 +343,25 @@
   pointer-events: none;
   z-index: -1;
   transition:
-    opacity 220ms cubic-bezier(0.16, 1, 0.3, 1),
-    filter 220ms cubic-bezier(0.16, 1, 0.3, 1);
+    opacity 240ms cubic-bezier(0.16, 1, 0.3, 1),
+    filter 240ms cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 .edge-lighting-image:hover,
 .edge-lighting-image:focus-visible,
 .group:hover .edge-lighting-image {
-  --edge-glow-opacity: 0.78;
-  --edge-glow-blur: 13px;
+  --edge-glow-opacity: 0.72;
+  --edge-glow-blur: 12px;
   animation-play-state: running, running;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
 }
 
 @media (prefers-reduced-motion: reduce) {

@@ -3,6 +3,7 @@ import { Award, Quote, Star } from 'lucide-react';
 import { useLanguage } from '../context/LanguageContext';
 import { useCms } from '../context/CmsContext';
 import { resolveDisplayValue } from '../utils/cmsLogic';
+import ResponsiveCardSlider from './ResponsiveCardSlider';
 
 export default function TestimonialsSection() {
   const { t } = useLanguage();
@@ -71,11 +72,16 @@ export default function TestimonialsSection() {
           </a>
         </motion.div>
 
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+        <ResponsiveCardSlider
+          itemsCount={config.reviews.length}
+          ariaLabel="Client testimonials"
+          desktopGridClass="lg:grid lg:grid-cols-3 lg:gap-6"
+          testId="testimonials-slider"
+        >
           {config.reviews.map((review) => (
             <blockquote
               key={review.id}
-              className="rounded-xl border border-slate-200 bg-slate-50 p-6 sm:p-7 flex flex-col justify-between space-y-6 shadow-xs edge-lighting-card edge-lighting-card-soft"
+              className="snap-start shrink-0 w-[88%] sm:w-[66%] md:w-[48%] lg:w-auto rounded-xl border border-slate-200 bg-slate-50 p-6 sm:p-7 flex flex-col justify-between space-y-6 shadow-xs edge-lighting-card edge-lighting-card-soft"
             >
               <div className="space-y-4">
                 <div className="flex items-center justify-between">
@@ -103,7 +109,7 @@ export default function TestimonialsSection() {
               </footer>
             </blockquote>
           ))}
-        </div>
+        </ResponsiveCardSlider>
       </div>
     </section>
   );
