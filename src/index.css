@@ -323,8 +323,46 @@
   .animate-float-gentle,
   .animate-cursor-blink,
   .edge-lighting-card::before,
-  .edge-lighting-image::before {
+  .edge-lighting-image::before,
+  .edge-glitter-text {
     animation: none;
   }
 }
+
+
+@keyframes edge-glitter-shimmer {
+  0% {
+    background-position: 0% 50%;
+  }
+  100% {
+    background-position: 100% 50%;
+  }
+}
+
+.edge-glitter-text {
+  color: #80afff;
+  background-image: linear-gradient(
+    90deg,
+    #80afff 0%,
+    #c39cf5 8%,
+    #f59ec4 16%,
+    #fab992 25%,
+    #f4d66b 33%,
+    #7fdba6 42%,
+    #80afff 50%,
+    #c39cf5 58%,
+    #f59ec4 66%,
+    #fab992 75%,
+    #f4d66b 83%,
+    #7fdba6 92%,
+    #80afff 100%
+  );
+  background-size: 200% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  animation: edge-glitter-shimmer 2.2s linear infinite;
+}
+
+
 

@@ -68,13 +68,14 @@ export default function HeroSection({ onNavigate }: HeroSectionProps) {
       return;
     }
 
+    let pauseTimeout: ReturnType<typeof setTimeout> | undefined;
     const timeout = setTimeout(
       () => {
         if (!isDeleting) {
           if (displayedText.length < currentRole.length) {
             setDisplayedText(currentRole.slice(0, displayedText.length + 1));
           } else {
-            setTimeout(() => setIsDeleting(true), 1400);
+            pauseTimeout = setTimeout(() => setIsDeleting(true), 1000);
           }
         } else {
           if (displayedText.length > 0) {
@@ -85,10 +86,13 @@ export default function HeroSection({ onNavigate }: HeroSectionProps) {
           }
         }
       },
-      isDeleting ? 45 : 85
+      isDeleting ? 28 : 55
     );
 
-    return () => clearTimeout(timeout);
+    return () => {
+      clearTimeout(timeout);
+      if (pauseTimeout) clearTimeout(pauseTimeout);
+    };
   }, [displayedText, isDeleting, roleIndex, roles]);
 
   return (
@@ -136,8 +140,8 @@ export default function HeroSection({ onNavigate }: HeroSectionProps) {
               <br />
               {creativeWord}
               <br />
-              <span className="text-[#E21B70] inline-flex items-center min-h-[2.2em] sm:min-h-[1.2em]">
-                <span>{displayedText}</span>
+              <span className="inline-flex items-center min-h-[2.2em] sm:min-h-[1.2em]">
+                <span className="edge-glitter-text">{displayedText}</span>
                 <span
                   aria-hidden="true"
                   className="animate-cursor-blink ml-1 inline-block h-[0.95em] w-[3px] bg-slate-950"

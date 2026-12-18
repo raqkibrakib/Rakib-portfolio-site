@@ -71,11 +71,11 @@ export default function ClientProcessSection({ onNavigate }: ClientProcessSectio
         </motion.div>
 
         {/* Interactive 4-Step Delivery Workflow */}
-        <div className="space-y-6">
+        <div>
           <div
             role="tablist"
             aria-label="Client project delivery workflow steps"
-            className="flex overflow-x-auto snap-x snap-mandatory scroll-smooth no-scrollbar gap-3 px-2 py-3 -mx-2 -my-3 lg:overflow-visible lg:p-0 lg:m-0 lg:grid lg:grid-cols-4"
+            className="flex overflow-x-auto snap-x snap-mandatory scroll-smooth no-scrollbar gap-3.5 px-2 pt-3.5 pb-6 -mx-2 lg:overflow-visible lg:px-0 lg:pt-1 lg:pb-7 lg:mx-0 lg:grid lg:grid-cols-4"
           >
             {CLIENT_PROCESS_STEPS.map((step) => {
               const isSelected = step.id === activeStep.id;
@@ -89,25 +89,47 @@ export default function ClientProcessSection({ onNavigate }: ClientProcessSectio
                   aria-selected={isSelected}
                   data-testid={`process-step-tab-${step.id}`}
                   onClick={() => setActiveStepId(step.id)}
-                  className={`snap-start shrink-0 w-[76%] sm:w-[46%] md:w-[42%] lg:w-auto text-left rounded-xl border p-4 sm:p-5 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E21B70] edge-lighting-card ${
+                  className={`relative snap-start shrink-0 w-[76%] sm:w-[46%] md:w-[42%] lg:w-auto text-left rounded-xl p-4 sm:p-5 transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E21B70] edge-lighting-card ${
                     isSelected
-                      ? 'border-[#E21B70] !bg-[#FDF2F7]/90 edge-lighting-card-featured'
-                      : 'border-slate-200 bg-slate-50 hover:border-slate-300 hover:bg-white edge-lighting-card-soft'
+                      ? '[--edge-card-top:#FFEAF2] [--edge-card-bottom:#FFDCE9] -translate-y-0.5 edge-lighting-card-featured'
+                      : '[--edge-card-top:#F8FAFC] [--edge-card-bottom:#F1F5F9] opacity-85 hover:opacity-100 hover:[--edge-card-top:#FFFFFF] hover:[--edge-card-bottom:#F8FAFC] edge-lighting-card-soft'
                   }`}
                 >
-                  <div className="flex items-center justify-between gap-2">
+                  {isSelected && (
+                    <>
+                      <span
+                        aria-hidden="true"
+                        className="pointer-events-none absolute inset-[3px] rounded-[9px] ring-2 ring-inset ring-[#E21B70]/75"
+                      />
+                      <span
+                        aria-hidden="true"
+                        className="pointer-events-none absolute inset-x-[3px] bottom-[3px] h-1 rounded-b-[9px] bg-[#E21B70]"
+                      />
+                    </>
+                  )}
+                  <div className="relative flex items-center justify-between gap-2">
                     <span
-                      className={`font-mono text-xs font-bold tabular-nums ${
-                        isSelected ? 'text-[#C4145F]' : 'text-slate-500'
+                      className={`inline-flex items-center rounded-md px-2 py-0.5 font-mono text-xs font-bold tabular-nums transition-colors ${
+                        isSelected
+                          ? 'bg-[#E21B70] text-white shadow-xs'
+                          : 'bg-slate-200/80 text-slate-600'
                       }`}
                     >
                       {step.number}
                     </span>
-                    <span className="text-[11px] font-medium text-slate-500 truncate">
+                    <span
+                      className={`text-[11px] font-medium truncate ${
+                        isSelected ? 'text-[#9D124C] font-semibold' : 'text-slate-500'
+                      }`}
+                    >
                       {stepText.timing}
                     </span>
                   </div>
-                  <p className="mt-2 font-display text-sm sm:text-base font-bold text-slate-950">
+                  <p
+                    className={`relative mt-2.5 font-display text-sm sm:text-base font-bold ${
+                      isSelected ? 'text-slate-950' : 'text-slate-700'
+                    }`}
+                  >
                     {stepText.title}
                   </p>
                 </button>

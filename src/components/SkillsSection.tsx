@@ -19,11 +19,16 @@ type SkillsTab = 'experience' | 'education';
 type TechFilter = 'All' | CodingTechCategory;
 
 export default function SkillsSection() {
-  const { t } = useLanguage();
+  const { lang, t } = useLanguage();
   const { config, defaultConfig } = useCms();
   const [activeTab, setActiveTab] = useState<SkillsTab>('experience');
   const [expandedCards, setExpandedCards] = useState<Record<string, boolean>>({});
   const [techFilter, setTechFilter] = useState<TechFilter>('All');
+  const [showAllTechs, setShowAllTechs] = useState(false);
+  const [activePillarId, setActivePillarId] = useState<string>(
+    () => config.workPillars[0]?.id ?? ''
+  );
+  const [showAllPillars, setShowAllPillars] = useState(false);
 
   const toggleCard = (id: string) => {
     setExpandedCards((prev) => ({
@@ -33,6 +38,39 @@ export default function SkillsSection() {
   };
 
   const visibleTechs = filterCodingTechnologies(config.codingTechnologies, techFilter);
+  const allTechs = config.codingTechnologies;
+  const previewLimit = 8;
+
+  const getCompactAllTechs = () => {
+    const byCategory = {
+      Frontend: allTechs.filter((item) => item.category === 'Frontend').slice(0, 3),
+      Backend: allTechs.filter((item) => item.category === 'Backend & DB').slice(0, 2),
+      Cms: allTechs.filter((item) => item.category === 'CMS & Tooling').slice(0, 3),
+    };
+    const balanced = [...byCategory.Cms, ...byCategory.Frontend, ...byCategory.Backend];
+    if (balanced.length >= Math.min(previewLimit, allTechs.length)) {
+      return balanced.slice(0, previewLimit);
+    }
+    const seen = new Set(balanced.map((item) => item.id));
+    for (const item of allTechs) {
+      if (balanced.length >= previewLimit) break;
+      if (!seen.has(item.id)) {
+        balanced.push(item);
+        seen.add(item.id);
+      }
+    }
+    return balanced;
+  };
+
+  const isCollapsedAllView = techFilter === 'All' && !showAllTechs && visibleTechs.length > previewLimit;
+  const displayedTechs = isCollapsedAllView ? getCompactAllTechs() : visibleTechs;
+  const hiddenTechCount = Math.max(0, visibleTechs.length - displayedTechs.length);
+  const techCounts: Record<TechFilter, number> = {
+    All: allTechs.length,
+    Frontend: allTechs.filter((item) => item.category === 'Frontend').length,
+    'Backend & DB': allTechs.filter((item) => item.category === 'Backend & DB').length,
+    'CMS & Tooling': allTechs.filter((item) => item.category === 'CMS & Tooling').length,
+  };
   const cvUrl = config.about.cvUrl;
 
   return (
@@ -201,29 +239,26 @@ export default function SkillsSection() {
               })}
             </ResponsiveCardSlider>
 
-            {/* Interactive Coding Website Technology Stack Matrix */}
+            {/* Interactive Coding Website Technology Stack Matrix (Compact & User-Friendly) */}
             <div
               data-testid="coding-tech-matrix"
-              className="rounded-xl border border-slate-200 bg-slate-50 p-6 sm:p-8 space-y-6 shadow-xs"
+              className="rounded-xl border border-slate-200 bg-slate-50 p-5 sm:p-6 space-y-4 shadow-xs"
             >
-              <div className="flex flex-col xl:flex-row xl:items-end justify-between gap-4 border-b border-slate-200 pb-5">
-                <div className="space-y-1.5 min-w-0 flex-1 max-w-xl">
-                  <p className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-[0.18em] text-[#C4145F]">
+              <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3 border-b border-slate-200 pb-4">
+                <div className="space-y-1 min-w-0">
+                  <p className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-[0.18em] text-[#C4145F]">
                     <Code2 className="h-3.5 w-3.5" aria-hidden="true" />
                     <span>{t.skills.codingSection.kicker}</span>
                   </p>
-                  <h3 className="font-display text-xl sm:text-2xl font-bold text-slate-950">
+                  <h3 className="font-display text-lg sm:text-xl font-bold text-slate-950">
                     {t.skills.codingSection.heading}
                   </h3>
-                  <p className="text-xs sm:text-sm text-slate-600">
-                    {t.skills.codingSection.subtitle}
-                  </p>
                 </div>
 
                 <div
                   role="group"
                   aria-label="Filter coding technologies"
-                  className="flex flex-wrap sm:flex-nowrap shrink-0 items-center gap-1 rounded-lg border border-slate-200 bg-white p-1 self-start xl:self-end"
+                  className="flex flex-wrap shrink-0 items-center gap-1 rounded-lg border border-slate-200 bg-white p-1 self-start lg:self-center"
                 >
                   {(
                     [
@@ -239,117 +274,275 @@ export default function SkillsSection() {
                         key={btn.id}
                         type="button"
                         data-testid={`tech-filter-${btn.id.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`}
-                        onClick={() => setTechFilter(btn.id)}
+                        onClick={() => {
+                          setTechFilter(btn.id);
+                          if (btn.id !== 'All') setShowAllTechs(false);
+                        }}
                         aria-pressed={active}
-                        className={`rounded-md px-3 py-1.5 text-xs font-semibold transition-colors whitespace-nowrap shrink-0 ${
+                        className={`inline-flex items-center gap-1.5 rounded-md px-2.5 py-1.5 text-xs font-semibold transition-colors whitespace-nowrap shrink-0 ${
                           active
                             ? 'bg-[#E21B70] text-white shadow-2xs'
                             : 'text-slate-700 hover:bg-slate-100 hover:text-slate-950'
                         }`}
                       >
-                        {btn.label}
+                        <span>{btn.label}</span>
+                        <span
+                          className={`text-[10px] font-mono tabular-nums ${
+                            active ? 'text-white/85' : 'text-slate-400'
+                          }`}
+                        >
+                          {techCounts[btn.id]}
+                        </span>
                       </button>
                     );
                   })}
                 </div>
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
-                {visibleTechs.map((tech, idx) => (
+              <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-2.5">
+                {displayedTechs.map((tech, idx) => (
                   <motion.div
                     key={tech.id}
                     layout
-                    initial={{ opacity: 0.75, y: 6 }}
+                    initial={{ opacity: 0.75, y: 4 }}
                     whileInView={{ opacity: 1, y: 0 }}
                     viewport={{ once: true, amount: 'some' }}
-                    transition={{ duration: 0.2, delay: Math.min(idx * 0.015, 0.12), ease: [0.16, 1, 0.3, 1] }}
+                    transition={{ duration: 0.18, delay: Math.min(idx * 0.015, 0.1), ease: [0.16, 1, 0.3, 1] }}
                     whileHover={{ y: -2 }}
-                    className="rounded-lg border border-slate-200 bg-white p-4 space-y-2.5 shadow-2xs hover:border-[#E21B70]/40 hover:shadow-sm transition-shadow edge-lighting-card"
+                    title={tech.category}
+                    className="rounded-lg border border-slate-200 bg-white px-2.5 sm:px-3.5 py-2 sm:py-2.5 space-y-1.5 shadow-2xs hover:border-[#E21B70]/40 hover:shadow-sm transition-shadow edge-lighting-card"
                   >
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="font-display text-sm font-bold text-slate-950 truncate">
+                    <div className="flex items-center justify-between gap-1 sm:gap-2">
+                      <span className="font-display text-[11px] sm:text-[13px] font-bold text-slate-950 truncate">
                         {tech.name}
                       </span>
-                      <span className="text-xs font-mono font-bold text-[#C4145F] tabular-nums shrink-0">
+                      <span className="text-[10px] sm:text-[11px] font-mono font-bold text-[#C4145F] tabular-nums shrink-0">
                         {tech.level}%
                       </span>
                     </div>
-                    <div className="h-1.5 w-full rounded-full bg-slate-100 overflow-hidden">
+                    <div className="h-1 w-full rounded-full bg-slate-100 overflow-hidden">
                       <motion.div
                         initial={{ scaleX: 0 }}
                         whileInView={{ scaleX: 1 }}
                         viewport={{ once: true }}
-                        transition={{ duration: 0.55, delay: Math.min(idx * 0.02, 0.15), ease: [0.16, 1, 0.3, 1] }}
+                        transition={{ duration: 0.45, delay: Math.min(idx * 0.015, 0.12), ease: [0.16, 1, 0.3, 1] }}
                         className="h-full rounded-full bg-[#E21B70] origin-left"
                         style={{ width: `${tech.level}%` }}
                       />
                     </div>
-                    <p className="text-[11px] font-medium text-slate-500">{tech.category}</p>
                   </motion.div>
                 ))}
               </div>
+
+              {techFilter === 'All' && visibleTechs.length > previewLimit && (
+                <div className="flex items-center justify-between gap-3 pt-1">
+                  <p className="text-xs text-slate-500">
+                    {showAllTechs
+                      ? lang === 'bn'
+                        ? `মোট ${visibleTechs.length}টি স্কিল দেখানো হচ্ছে`
+                        : `Showing all ${visibleTechs.length} skills`
+                      : lang === 'bn'
+                        ? `শীর্ষ ${displayedTechs.length}টি দেখানো হচ্ছে (আরও ${hiddenTechCount}টি আছে)`
+                        : `Showing ${displayedTechs.length} core highlights (+${hiddenTechCount} more)`}
+                  </p>
+                  <button
+                    type="button"
+                    data-testid="toggle-all-techs"
+                    onClick={() => setShowAllTechs((prev) => !prev)}
+                    aria-expanded={showAllTechs}
+                    className="inline-flex items-center gap-1.5 rounded-md border border-[#E21B70]/40 bg-white px-3.5 py-1.5 text-xs font-bold text-[#C4145F] hover:bg-[#E21B70] hover:text-white transition-colors whitespace-nowrap shrink-0"
+                  >
+                    <span>
+                      {showAllTechs
+                        ? lang === 'bn'
+                          ? 'কম দেখুন'
+                          : 'Show Less'
+                        : lang === 'bn'
+                          ? `সব ${visibleTechs.length}টি দেখুন`
+                          : `Show All ${visibleTechs.length}`}
+                    </span>
+                    {showAllTechs ? (
+                      <ChevronUp className="h-3.5 w-3.5" aria-hidden="true" />
+                    ) : (
+                      <ChevronDown className="h-3.5 w-3.5" aria-hidden="true" />
+                    )}
+                  </button>
+                </div>
+              )}
             </div>
 
-            {/* 5 CV Work Experience Pillars */}
-            <div className="rounded-xl border border-slate-200 bg-slate-50 p-6 sm:p-8 space-y-6 shadow-xs">
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-200 pb-4">
+            {/* 5 CV Work Experience Pillars (Compact Tab System + Show More) */}
+            <div
+              data-testid="work-pillars-section"
+              className="rounded-xl border border-slate-200 bg-slate-50 p-5 sm:p-6 space-y-4 shadow-xs"
+            >
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 border-b border-slate-200 pb-3.5">
                 <div>
-                  <p className="text-xs font-bold uppercase tracking-[0.18em] text-[#C4145F]">
+                  <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-[#C4145F]">
                     {t.skills.pillarsKicker}
                   </p>
-                  <h3 className="mt-1 font-display text-xl font-bold text-slate-950">
+                  <h3 className="mt-0.5 font-display text-lg sm:text-xl font-bold text-slate-950">
                     {t.skills.pillarsTitle}
                   </h3>
                 </div>
-                <a
-                  href={cvUrl}
-                  download="Rakib_Hossain_CV.pdf"
-                  className="inline-flex items-center gap-2 text-xs font-semibold text-[#C4145F] hover:underline whitespace-nowrap shrink-0"
-                >
-                  <Download className="h-3.5 w-3.5" aria-hidden="true" />
-                  <span>{t.skills.downloadFullCv}</span>
-                </a>
+                <div className="flex items-center gap-3 self-start sm:self-center">
+                  <a
+                    href={cvUrl}
+                    download="Rakib_Hossain_CV.pdf"
+                    className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#C4145F] hover:underline whitespace-nowrap shrink-0"
+                  >
+                    <Download className="h-3.5 w-3.5" aria-hidden="true" />
+                    <span>{t.skills.downloadFullCv}</span>
+                  </a>
+                  {config.workPillars.length > 1 && (
+                    <button
+                      type="button"
+                      data-testid="toggle-all-pillars"
+                      onClick={() => setShowAllPillars((prev) => !prev)}
+                      aria-expanded={showAllPillars}
+                      className="inline-flex items-center gap-1 rounded-md border border-[#E21B70]/40 bg-white px-3 py-1.5 text-xs font-bold text-[#C4145F] hover:bg-[#E21B70] hover:text-white transition-colors whitespace-nowrap shrink-0"
+                    >
+                      <span>
+                        {showAllPillars
+                          ? lang === 'bn'
+                            ? 'কম দেখুন'
+                            : 'Show Less'
+                          : lang === 'bn'
+                            ? `সব ${config.workPillars.length}টি দেখুন`
+                            : `Show More (${config.workPillars.length})`}
+                      </span>
+                      {showAllPillars ? (
+                        <ChevronUp className="h-3.5 w-3.5" aria-hidden="true" />
+                      ) : (
+                        <ChevronDown className="h-3.5 w-3.5" aria-hidden="true" />
+                      )}
+                    </button>
+                  )}
+                </div>
               </div>
 
-              <ResponsiveCardSlider
-                itemsCount={config.workPillars.length}
-                ariaLabel="Core WordPress and development specialties"
-                desktopGridClass="lg:grid lg:grid-cols-3 lg:gap-4"
-                testId="skills-pillars-slider"
-              >
-                {config.workPillars.map((pillar) => {
-                  const localizedPillar = t.skills.pillars[pillar.id];
-                  const defaultPillar = defaultConfig.workPillars.find((p) => p.id === pillar.id);
-                  return (
+              {showAllPillars ? (
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5">
+                  {config.workPillars.map((pillar) => {
+                    const localizedPillar = t.skills.pillars[pillar.id];
+                    const defaultPillar = defaultConfig.workPillars.find((p) => p.id === pillar.id);
+                    return (
+                      <div
+                        key={pillar.id}
+                        className="rounded-lg border border-slate-200 bg-white p-4 space-y-1.5 shadow-2xs edge-lighting-card"
+                      >
+                        <p className="text-[10px] font-mono font-semibold uppercase tracking-wider text-[#C4145F]">
+                          {resolveDisplayValue(
+                            defaultPillar?.highlight,
+                            localizedPillar?.highlight,
+                            pillar.highlight
+                          )}
+                        </p>
+                        <h4 className="font-display text-sm sm:text-base font-bold text-slate-950">
+                          {resolveDisplayValue(
+                            defaultPillar?.title,
+                            localizedPillar?.title,
+                            pillar.title
+                          )}
+                        </h4>
+                        <p className="text-xs leading-relaxed text-slate-600">
+                          {resolveDisplayValue(
+                            defaultPillar?.description,
+                            localizedPillar?.description,
+                            pillar.description
+                          )}
+                        </p>
+                      </div>
+                    );
+                  })}
+                </div>
+              ) : (() => {
+                const activePillar =
+                  config.workPillars.find((p) => p.id === activePillarId) ??
+                  config.workPillars[0];
+                if (!activePillar) return null;
+                const localizedActive = t.skills.pillars[activePillar.id];
+                const defaultActive = defaultConfig.workPillars.find(
+                  (p) => p.id === activePillar.id
+                );
+                return (
+                  <div className="space-y-3.5">
                     <div
-                      key={pillar.id}
-                      className="snap-start shrink-0 w-[86%] sm:w-[60%] md:w-[48%] lg:w-auto rounded-lg border border-slate-200 bg-white p-5 space-y-2 shadow-2xs edge-lighting-card"
+                      role="tablist"
+                      aria-label="Core specialties tabs"
+                      className="flex flex-wrap items-center gap-1.5 rounded-lg border border-slate-200 bg-white p-1.5"
                     >
-                      <p className="text-[11px] font-mono font-semibold uppercase tracking-wider text-[#C4145F]">
+                      {config.workPillars.map((pillar, idx) => {
+                        const localizedPillar = t.skills.pillars[pillar.id];
+                        const defaultPillar = defaultConfig.workPillars.find(
+                          (p) => p.id === pillar.id
+                        );
+                        const active = pillar.id === activePillar.id;
+                        return (
+                          <button
+                            key={pillar.id}
+                            type="button"
+                            role="tab"
+                            data-testid={`pillar-tab-${pillar.id}`}
+                            aria-selected={active}
+                            onClick={() => setActivePillarId(pillar.id)}
+                            className={`inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-semibold transition-colors whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E21B70] ${
+                              active
+                                ? 'bg-[#E21B70] text-white shadow-2xs'
+                                : 'text-slate-700 hover:bg-slate-100 hover:text-slate-950'
+                            }`}
+                          >
+                            <span
+                              className={`text-[10px] font-mono tabular-nums ${
+                                active ? 'text-white/85' : 'text-slate-400'
+                              }`}
+                            >
+                              {String(idx + 1).padStart(2, '0')}
+                            </span>
+                            <span>
+                              {resolveDisplayValue(
+                                defaultPillar?.title,
+                                localizedPillar?.title,
+                                pillar.title
+                              )}
+                            </span>
+                          </button>
+                        );
+                      })}
+                    </div>
+
+                    <div
+                      role="tabpanel"
+                      data-testid="active-pillar-panel"
+                      className="rounded-lg border border-slate-200 bg-white p-5 sm:p-6 shadow-2xs edge-lighting-card"
+                    >
+                      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-2">
+                        <h4 className="font-display text-base sm:text-lg font-bold text-slate-950">
+                          {resolveDisplayValue(
+                            defaultActive?.title,
+                            localizedActive?.title,
+                            activePillar.title
+                          )}
+                        </h4>
+                        <span className="text-[11px] font-mono font-semibold uppercase tracking-wider text-[#C4145F]">
+                          {resolveDisplayValue(
+                            defaultActive?.highlight,
+                            localizedActive?.highlight,
+                            activePillar.highlight
+                          )}
+                        </span>
+                      </div>
+                      <p className="text-xs sm:text-sm leading-relaxed text-slate-600 max-w-3xl">
                         {resolveDisplayValue(
-                          defaultPillar?.highlight,
-                          localizedPillar?.highlight,
-                          pillar.highlight
-                        )}
-                      </p>
-                      <h4 className="font-display text-base font-bold text-slate-950">
-                        {resolveDisplayValue(
-                          defaultPillar?.title,
-                          localizedPillar?.title,
-                          pillar.title
-                        )}
-                      </h4>
-                      <p className="text-xs sm:text-sm leading-relaxed text-slate-600">
-                        {resolveDisplayValue(
-                          defaultPillar?.description,
-                          localizedPillar?.description,
-                          pillar.description
+                          defaultActive?.description,
+                          localizedActive?.description,
+                          activePillar.description
                         )}
                       </p>
                     </div>
-                  );
-                })}
-              </ResponsiveCardSlider>
+                  </div>
+                );
+              })()}
             </div>
           </motion.div>
         ) : (

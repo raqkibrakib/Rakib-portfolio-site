@@ -263,10 +263,10 @@ export default function PortfolioSection({
               {MARQUEE_KEYWORDS.map((word) => (
                 <span
                   key={`${dup}-${word}`}
-                  className="marquee-outline-text text-3xl sm:text-5xl font-extrabold tracking-tight uppercase whitespace-nowrap flex items-center gap-6"
+                  className="font-display text-3xl sm:text-5xl font-extrabold tracking-tight uppercase whitespace-nowrap flex items-center gap-6"
                 >
-                  <span>{word}</span>
-                  <span>*</span>
+                  <span className="edge-glitter-text">{word}</span>
+                  <span className="edge-glitter-text">*</span>
                 </span>
               ))}
             </div>
