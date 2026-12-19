@@ -331,17 +331,18 @@ export default function PortfolioSection({
                     type="button"
                     onClick={() => setPreviewGig(gig)}
                     aria-label={`${t.portfolio.enlargeLabel}: ${gig.title}`}
-                    className="group/banner relative block w-full rounded-xl border border-slate-200/80 bg-slate-100 aspect-[16/10] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E21B70] edge-lighting-image"
+                    className="group/banner relative block w-full rounded-xl border border-slate-200/80 bg-slate-100 aspect-[16/9] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E21B70] edge-lighting-image"
                   >
                     <div className="relative h-full w-full overflow-hidden rounded-[inherit]">
                       <img
                         src={gig.previewImageUrl}
                         alt={`${gig.title} Fiverr gig banner`}
                         loading="lazy"
+                        decoding="async"
                         referrerPolicy="no-referrer"
-                        className="h-full w-full object-cover transition-transform duration-300 group-hover/banner:scale-[1.03]"
+                        className="h-full w-full object-cover transition-transform duration-300 group-hover/banner:scale-[1.02]"
                       />
-                      <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-slate-950/20 via-transparent to-transparent opacity-0 group-hover/banner:opacity-100 transition-opacity" />
+                      <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-slate-950/15 via-transparent to-transparent opacity-0 group-hover/banner:opacity-100 transition-opacity" />
                       <span className="absolute top-3 right-3 inline-flex h-8 w-8 items-center justify-center rounded-lg bg-white/95 text-slate-900 shadow-sm backdrop-blur-sm group-hover/banner:bg-[#E21B70] group-hover/banner:text-white transition-colors">
                         <Maximize2 className="h-4 w-4" aria-hidden="true" />
                       </span>

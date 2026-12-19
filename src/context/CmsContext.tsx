@@ -101,6 +101,7 @@ interface CmsContextValue {
   signOutAdmin: () => Promise<void>;
   saveCmsConfig: (nextConfig: PortfolioCmsConfig) => Promise<void>;
   resetCmsDefaults: () => Promise<void>;
+  getAdminIdToken: () => Promise<string | null>;
   submitInquiry: (
     values: ContactFormValues,
     options?: InquirySubmitOptions
@@ -518,6 +519,17 @@ export function CmsProvider({ children }: { children: ReactNode }) {
     await saveCmsConfig(getDefaultCmsConfig());
   }, [saveCmsConfig]);
 
+  const getAdminIdToken = useCallback(async (): Promise<string | null> => {
+    if (!user || !isAdmin) return null;
+    if (backendMode === 'supabase') {
+      const supabase = getSupabaseClient();
+      if (!supabase) return null;
+      const { data } = await supabase.auth.getSession();
+      return data.session?.access_token ?? null;
+    }
+    return auth.currentUser ? auth.currentUser.getIdToken() : null;
+  }, [backendMode, isAdmin, user]);
+
   const submitInquiry = useCallback(
     async (
       values: ContactFormValues,
@@ -808,6 +820,7 @@ export function CmsProvider({ children }: { children: ReactNode }) {
         signOutAdmin,
         saveCmsConfig,
         resetCmsDefaults,
+        getAdminIdToken,
         submitInquiry,
         inquiries,
         loadingInquiries,

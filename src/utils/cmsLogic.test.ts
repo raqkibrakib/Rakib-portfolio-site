@@ -10,9 +10,11 @@ import {
   mergeWithDefaultCmsConfig,
   moveArrayItemById,
   normalizeFiverrUrl,
+  normalizePortfolioImageUrl,
   removeArrayItemById,
   resolveDisplayValue,
   sanitizeCmsConfigForSave,
+  upgradeLegacyGigImageUrl,
   upsertArrayItem,
   validateSupabaseAdminEmailInput,
 } from './cmsLogic';
@@ -160,6 +162,31 @@ test('sanitizeCmsConfigForSave preserves and sanitizes SEO metadata safely', () 
   assert.equal(sanitized.seo.canonicalUrl, 'https://rhportfolio.vercel.app/');
 });
 
+test('normalizePortfolioImageUrl converts Drive/Dropbox/bare links and rejects unsafe schemes', () => {
+  assert.equal(
+    normalizePortfolioImageUrl('https://drive.google.com/file/d/1AbC_dEf123/view?usp=sharing'),
+    'https://drive.google.com/thumbnail?id=1AbC_dEf123&sz=w1200'
+  );
+  assert.equal(
+    normalizePortfolioImageUrl('https://drive.google.com/open?id=9ZyX_12345'),
+    'https://drive.google.com/thumbnail?id=9ZyX_12345&sz=w1200'
+  );
+  assert.equal(
+    normalizePortfolioImageUrl('https://www.dropbox.com/s/abc123/site.png?dl=0'),
+    'https://www.dropbox.com/s/abc123/site.png?raw=1'
+  );
+  assert.equal(
+    normalizePortfolioImageUrl('i.imgur.com/sample.png'),
+    'https://i.imgur.com/sample.png'
+  );
+  assert.equal(
+    normalizePortfolioImageUrl('/api/uploads/portfolio/proj_123_abcd.webp'),
+    '/api/uploads/portfolio/proj_123_abcd.webp'
+  );
+  assert.equal(normalizePortfolioImageUrl('data:image/png;base64,abc'), '');
+  assert.equal(normalizePortfolioImageUrl('javascript:alert(1)'), '');
+});
+
 test('normalizeFiverrUrl upgrades bare URLs, adds missing https protocol, and propagates hero Fiverr link', () => {
   const fallback = 'https://www.fiverr.com/s/WeovgYd';
   assert.equal(normalizeFiverrUrl('fiverr.com/rakib_dev', fallback), 'https://fiverr.com/rakib_dev');
@@ -182,5 +209,41 @@ test('normalizeFiverrUrl upgrades bare URLs, adds missing https protocol, and pr
   assert.equal(
     merged.fiverrGigs[1].fiverrUrl,
     'https://www.fiverr.com/rakib_custom_profile/custom-gig'
+  );
+});
+
+test('upgradeLegacyGigImageUrl upgrades old compressed gig images while keeping custom URLs', () => {
+  assert.equal(
+    upgradeLegacyGigImageUrl('/assets/aistudio/wordpress-website_3e5e4532.jpg'),
+    '/src/assets/images/gig_wordpress_hd_1797686145002.jpg'
+  );
+  assert.equal(
+    upgradeLegacyGigImageUrl('/assets/aistudio/landing-page-design-4_6f6f4fb6.jpg'),
+    '/src/assets/images/gig_landing_hd_1797686147256.jpg'
+  );
+  assert.equal(
+    upgradeLegacyGigImageUrl('/assets/aistudio/woocommerce-website-6_a9153faa.jpg'),
+    '/src/assets/images/gig_woocommerce_hd_1797686147609.jpg'
+  );
+  assert.equal(
+    upgradeLegacyGigImageUrl('/assets/aistudio/restaurant-website-7_1bb244ea.jpg'),
+    '/src/assets/images/gig_restaurant_hd_1797686146136.jpg'
+  );
+  assert.equal(
+    upgradeLegacyGigImageUrl('https://cdn.example.com/custom-gig.png'),
+    'https://cdn.example.com/custom-gig.png'
+  );
+
+  const merged = mergeWithDefaultCmsConfig({
+    fiverrGigs: [
+      {
+        ...getDefaultCmsConfig().fiverrGigs[0],
+        previewImageUrl: '/assets/aistudio/restaurant-website-7_1bb244ea.jpg',
+      },
+    ],
+  });
+  assert.equal(
+    merged.fiverrGigs[0].previewImageUrl,
+    '/src/assets/images/gig_restaurant_hd_1797686146136.jpg'
   );
 });

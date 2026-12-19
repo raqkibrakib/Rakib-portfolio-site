@@ -663,7 +663,7 @@ export const FIVERR_GIGS: FiverrGig[] = [
     badgeTag: 'RESPONSIVE WORDPRESS',
     bannerSubtitle: 'WEBSITE DESIGN',
     bannerAccent: 'emerald',
-    previewImageUrl: '/assets/aistudio/wordpress-website_3e5e4532.jpg',
+    previewImageUrl: '/src/assets/images/gig_wordpress_hd_1797686145002.jpg',
     fiverrUrl: FIVERR_PROFILE_URL,
     tiers: {
       basic: {
@@ -727,7 +727,7 @@ export const FIVERR_GIGS: FiverrGig[] = [
     badgeTag: 'LANDING PAGE',
     bannerSubtitle: 'DESIGN',
     bannerAccent: 'indigo',
-    previewImageUrl: '/assets/aistudio/landing-page-design-4_6f6f4fb6.jpg',
+    previewImageUrl: '/src/assets/images/gig_landing_hd_1797686147256.jpg',
     fiverrUrl: FIVERR_PROFILE_URL,
     tiers: {
       basic: {
@@ -783,7 +783,7 @@ export const FIVERR_GIGS: FiverrGig[] = [
     badgeTag: 'WOOCOMMERCE',
     bannerSubtitle: 'ECOMMERCE WEBSITE',
     bannerAccent: 'rose',
-    previewImageUrl: '/assets/aistudio/woocommerce-website-6_a9153faa.jpg',
+    previewImageUrl: '/src/assets/images/gig_woocommerce_hd_1797686147609.jpg',
     fiverrUrl: FIVERR_PROFILE_URL,
     tiers: {
       basic: {
@@ -841,7 +841,7 @@ export const FIVERR_GIGS: FiverrGig[] = [
     badgeTag: 'RESTAURANT',
     bannerSubtitle: 'WEBSITE DESIGN',
     bannerAccent: 'amber',
-    previewImageUrl: '/assets/aistudio/restaurant-website-7_1bb244ea.jpg',
+    previewImageUrl: '/src/assets/images/gig_restaurant_hd_1797686146136.jpg',
     fiverrUrl: FIVERR_PROFILE_URL,
     tiers: {
       basic: {

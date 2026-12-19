@@ -5,6 +5,10 @@ import {
   getEmailStatusSnapshot,
   processInquiryNotifyRequest,
 } from './src/utils/inquiryServerHandler.ts';
+import {
+  processPortfolioImageUpload,
+  resolveUploadedImagePath,
+} from './src/utils/uploadServerHandler.ts';
 
 const PORT = Number(process.env.PORT) || 3000;
 const IS_PRODUCTION = process.env.NODE_ENV === 'production';
@@ -25,6 +29,30 @@ async function createApp() {
       body: req.body,
     });
     res.status(result.statusCode).json(result.payload);
+  });
+
+  app.post(
+    '/api/uploads/portfolio-image',
+    express.json({ limit: '3mb' }),
+    async (req, res) => {
+      const result = await processPortfolioImageUpload({
+        authHeader: req.headers.authorization,
+        body: req.body,
+      });
+      res.status(result.statusCode).json(result.payload);
+    }
+  );
+
+  app.get('/api/uploads/portfolio/:filename', (req, res) => {
+    const resolved = resolveUploadedImagePath(String(req.params.filename || ''));
+    if (!resolved) {
+      res.status(404).json({ ok: false, error: 'Image not found.' });
+      return;
+    }
+    res.setHeader('Content-Type', resolved.contentType);
+    res.setHeader('X-Content-Type-Options', 'nosniff');
+    res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
+    res.sendFile(resolved.filePath);
   });
 
   if (!IS_PRODUCTION) {

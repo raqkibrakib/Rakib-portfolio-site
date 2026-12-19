@@ -138,6 +138,78 @@ export function sanitizeUrl(url: string, fallback: string): string {
   return isSafeUrl(trimmed, true) ? trimmed : fallback;
 }
 
+export function normalizePortfolioImageUrl(raw: string): string {
+  const trimmed = raw.trim();
+  if (!trimmed) return '';
+  const lower = trimmed.toLowerCase();
+  if (
+    lower.startsWith('javascript:') ||
+    lower.startsWith('data:') ||
+    lower.startsWith('vbscript:') ||
+    trimmed.startsWith('//')
+  ) {
+    return '';
+  }
+
+  // Keep valid relative app paths (e.g. /assets/..., /src/assets/..., /api/uploads/...)
+  if (trimmed.startsWith('/')) {
+    return trimmed.slice(0, 500);
+  }
+
+  // Auto-prepend https:// for bare domain/path links like i.imgur.com/demo.png
+  let candidate = trimmed;
+  if (!lower.startsWith('http://') && !lower.startsWith('https://')) {
+    if (/^[a-z0-9][a-z0-9.-]*\.[a-z]{2,}\/\S+/i.test(trimmed)) {
+      candidate = `https://${trimmed}`;
+    } else {
+      return '';
+    }
+  }
+
+  // Convert Google Drive sharing/viewer URLs into direct embeddable thumbnail URLs
+  const driveFileMatch = candidate.match(/drive\.google\.com\/file\/d\/([a-zA-Z0-9_-]+)/i);
+  if (driveFileMatch?.[1]) {
+    return `https://drive.google.com/thumbnail?id=${driveFileMatch[1]}&sz=w1200`;
+  }
+  const driveQueryMatch = candidate.match(/drive\.google\.com\/(?:open|uc)\?[^#]*\bid=([a-zA-Z0-9_-]+)/i);
+  if (driveQueryMatch?.[1]) {
+    return `https://drive.google.com/thumbnail?id=${driveQueryMatch[1]}&sz=w1200`;
+  }
+
+  // Convert Dropbox share URLs (?dl=0 / ?dl=1) to direct raw image URLs
+  if (/^https?:\/\/(?:www\.)?dropbox\.com\//i.test(candidate)) {
+    try {
+      const parsed = new URL(candidate);
+      parsed.searchParams.delete('dl');
+      parsed.searchParams.set('raw', '1');
+      return parsed.toString().slice(0, 500);
+    } catch {
+      return candidate.slice(0, 500);
+    }
+  }
+
+  return isSafeUrl(candidate, true) ? candidate.slice(0, 500) : '';
+}
+
+const LEGACY_GIG_IMAGE_UPGRADES: Record<string, string> = {
+  '/assets/aistudio/wordpress-website_3e5e4532.jpg':
+    '/src/assets/images/gig_wordpress_hd_1797686145002.jpg',
+  '/assets/aistudio/landing-page-design-4_6f6f4fb6.jpg':
+    '/src/assets/images/gig_landing_hd_1797686147256.jpg',
+  '/assets/aistudio/woocommerce-website-6_a9153faa.jpg':
+    '/src/assets/images/gig_woocommerce_hd_1797686147609.jpg',
+  '/assets/aistudio/restaurant-website-7_1bb244ea.jpg':
+    '/src/assets/images/gig_restaurant_hd_1797686146136.jpg',
+};
+
+export function upgradeLegacyGigImageUrl(url: string | null | undefined): string {
+  const trimmed = (url ?? '').trim();
+  if (!trimmed) {
+    return '/src/assets/images/gig_wordpress_hd_1797686145002.jpg';
+  }
+  return LEGACY_GIG_IMAGE_UPGRADES[trimmed] ?? trimmed;
+}
+
 export function clampBound(value: string, minLen: number, maxLen: number, fallback: string): string {
   const trimmed = value.trim().slice(0, maxLen);
   if (trimmed.length < minLen) return fallback.slice(0, maxLen);
@@ -407,6 +479,7 @@ export function mergeWithDefaultCmsConfig(raw: unknown): PortfolioCmsConfig {
       const normalizedGigUrl = normalizeFiverrUrl(gig.fiverrUrl, resolvedHeroFiverrUrl);
       return {
         ...gig,
+        previewImageUrl: upgradeLegacyGigImageUrl(gig.previewImageUrl),
         fiverrUrl:
           normalizedGigUrl === FIVERR_PROFILE_URL ? resolvedHeroFiverrUrl : normalizedGigUrl,
       };
@@ -531,7 +604,9 @@ export function sanitizeCmsConfigForSave(
       client: clampBound(proj.client, 2, 100, 'International Client'),
       year: clampBound(proj.year, 4, 12, '2026'),
       loadSpeed: clampBound(proj.loadSpeed, 2, 60, '96 PageSpeed'),
-      imageUrl: proj.imageUrl ? sanitizeUrl(proj.imageUrl, '') || null : null,
+      imageUrl: proj.imageUrl
+        ? sanitizeUrl(normalizePortfolioImageUrl(proj.imageUrl), '') || null
+        : null,
       summary: clampBound(proj.summary, 5, 800, 'Custom WordPress and web build.'),
       stack: proj.stack.map((s) => s.trim().slice(0, 40)).filter(Boolean).slice(0, 15),
       outcomes: proj.outcomes.map((o) => o.trim().slice(0, 200)).filter(Boolean).slice(0, 10),
@@ -565,7 +640,10 @@ export function sanitizeCmsConfigForSave(
         id: clampBound(gig.id, 1, 64, `gig-${idx + 1}`),
         title: clampBound(gig.title, 3, 180, 'WordPress Package'),
         badgeTag: clampBound(gig.badgeTag, 2, 50, 'PACKAGE'),
-        previewImageUrl: sanitizeUrl(gig.previewImageUrl, '/assets/aistudio/wordpress-website_3e5e4532.jpg'),
+        previewImageUrl: sanitizeUrl(
+          upgradeLegacyGigImageUrl(gig.previewImageUrl),
+          '/src/assets/images/gig_wordpress_hd_1797686145002.jpg'
+        ),
         fiverrUrl: sanitizeUrl(
           normalizeFiverrUrl(gig.fiverrUrl, FIVERR_PROFILE_URL),
           FIVERR_PROFILE_URL

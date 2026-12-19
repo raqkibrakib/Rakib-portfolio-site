@@ -6,7 +6,9 @@ import {
   CheckCircle2,
   ExternalLink,
   Globe,
+  ImagePlus,
   Inbox,
+  Loader2,
   Lock,
   LogIn,
   LogOut,
@@ -19,6 +21,7 @@ import {
   Search,
   ShieldCheck,
   Trash2,
+  Upload,
   X,
 } from 'lucide-react';
 import { useCms } from '../context/CmsContext';
@@ -33,9 +36,11 @@ import {
   PortfolioCmsConfig,
   createSafeId,
   moveArrayItemById,
+  normalizePortfolioImageUrl,
   removeArrayItemById,
   upsertArrayItem,
 } from '../utils/cmsLogic';
+import { uploadPortfolioImageFile } from '../utils/portfolioImageClient';
 
 type AdminTab =
   | 'hero'
@@ -78,7 +83,10 @@ const PROJECT_IMAGE_PRESETS: { label: string; value: string }[] = [
   { label: 'WooCommerce Store Mockup', value: '/src/assets/images/portfolio_ecommerce_site_1797145181928.jpg' },
   { label: 'Restaurant Booking Mockup', value: '/src/assets/images/portfolio_restaurant_site_1797145181982.jpg' },
   { label: 'Real Estate Directory Mockup', value: '/src/assets/images/portfolio_realestate_site_1797145182895.jpg' },
-  { label: 'WordPress Responsive Showcase', value: '/assets/aistudio/wordpress-website_3e5e4532.jpg' },
+  { label: 'HD Gig: WordPress Responsive', value: '/src/assets/images/gig_wordpress_hd_1797686145002.jpg' },
+  { label: 'HD Gig: Landing Page Design', value: '/src/assets/images/gig_landing_hd_1797686147256.jpg' },
+  { label: 'HD Gig: WooCommerce Store', value: '/src/assets/images/gig_woocommerce_hd_1797686147609.jpg' },
+  { label: 'HD Gig: Restaurant Website', value: '/src/assets/images/gig_restaurant_hd_1797686146136.jpg' },
 ];
 
 const TECH_CATEGORIES: CodingTechCategory[] = ['Frontend', 'Backend & DB', 'CMS & Tooling'];
@@ -106,6 +114,7 @@ export default function AdminDashboardModal() {
     signOutAdmin,
     saveCmsConfig,
     resetCmsDefaults,
+    getAdminIdToken,
     inquiries,
     loadingInquiries,
     loadInquiries,
@@ -141,6 +150,11 @@ export default function AdminDashboardModal() {
     type: 'success' | 'error';
     text: string;
   } | null>(null);
+  const [uploadingProjectId, setUploadingProjectId] = useState<string | null>(null);
+  const [imageNoticeByProject, setImageNoticeByProject] = useState<
+    Record<string, { type: 'success' | 'error'; text: string }>
+  >({});
+  const [brokenPreviewIds, setBrokenPreviewIds] = useState<Record<string, boolean>>({});
 
   useEffect(() => {
     if (adminOpen) {
@@ -270,6 +284,44 @@ export default function AdminDashboardModal() {
       projects: [nextProj, ...prev.projects].slice(0, 30),
     }));
     setExpandedProjectId(nextProj.id);
+  };
+
+  const handleUploadProjectImage = async (projectId: string, file: File | undefined) => {
+    if (!file) return;
+    setUploadingProjectId(projectId);
+    setImageNoticeByProject((prev) => {
+      const next = { ...prev };
+      delete next[projectId];
+      return next;
+    });
+    try {
+      const idToken = await getAdminIdToken();
+      const uploadedUrl = await uploadPortfolioImageFile(file, idToken);
+      setDraft((prev) => ({
+        ...prev,
+        projects: prev.projects.map((item) =>
+          item.id === projectId ? { ...item, imageUrl: uploadedUrl } : item
+        ),
+      }));
+      setBrokenPreviewIds((prev) => ({ ...prev, [projectId]: false }));
+      setImageNoticeByProject((prev) => ({
+        ...prev,
+        [projectId]: {
+          type: 'success',
+          text: 'Image uploaded! Click Save Changes to publish it live.',
+        },
+      }));
+    } catch (err) {
+      setImageNoticeByProject((prev) => ({
+        ...prev,
+        [projectId]: {
+          type: 'error',
+          text: err instanceof Error ? err.message : 'Unable to upload image.',
+        },
+      }));
+    } finally {
+      setUploadingProjectId(null);
+    }
   };
 
   const handleSyncFeaturedProjects = () => {
@@ -1642,52 +1694,228 @@ export default function AdminDashboardModal() {
                                 </div>
                               </div>
 
-                              <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
-                                <div className="md:col-span-2">
-                                  <label className="block text-[11px] font-bold text-slate-700 mb-1">
-                                    Mockup / Screenshot Image URL or Path
-                                  </label>
-                                  <input
-                                    type="text"
-                                    value={proj.imageUrl ?? ''}
-                                    onChange={(e) =>
-                                      setDraft((p) => ({
-                                        ...p,
-                                        projects: upsertArrayItem(p.projects, {
-                                          ...proj,
-                                          imageUrl: e.target.value || null,
-                                        }),
-                                      }))
-                                    }
-                                    placeholder="https://... or /assets/aistudio/..."
-                                    className="w-full rounded border border-slate-300 bg-white px-3 py-1.5 text-xs font-mono"
-                                  />
-                                </div>
-                                <div>
-                                  <label className="block text-[11px] font-bold text-slate-700 mb-1">
-                                    Or Pick Mockup Preset
-                                  </label>
-                                  <select
-                                    value=""
-                                    onChange={(e) => {
-                                      if (!e.target.value) return;
-                                      setDraft((p) => ({
-                                        ...p,
-                                        projects: upsertArrayItem(p.projects, {
-                                          ...proj,
-                                          imageUrl: e.target.value,
-                                        }),
-                                      }));
-                                    }}
-                                    className="w-full rounded border border-slate-300 bg-white px-2.5 py-1.5 text-xs"
-                                  >
-                                    <option value="">Select preset mockup...</option>
-                                    {PROJECT_IMAGE_PRESETS.map((preset) => (
-                                      <option key={preset.value} value={preset.value}>
-                                        {preset.label}
-                                      </option>
-                                    ))}
-                                  </select>
+                              <div className="rounded-lg border border-slate-200 bg-white p-3.5 space-y-3">
+                                <div className="flex flex-col sm:flex-row gap-3.5">
+                                  <div className="relative aspect-[16/10] w-full sm:w-44 shrink-0 overflow-hidden rounded-md border border-slate-200 bg-slate-100">
+                                    {proj.imageUrl && !brokenPreviewIds[proj.id] ? (
+                                      <img
+                                        src={proj.imageUrl}
+                                        alt={proj.title}
+                                        referrerPolicy="no-referrer"
+                                        onError={() =>
+                                          setBrokenPreviewIds((prev) => ({
+                                            ...prev,
+                                            [proj.id]: true,
+                                          }))
+                                        }
+                                        onLoad={() =>
+                                          setBrokenPreviewIds((prev) => ({
+                                            ...prev,
+                                            [proj.id]: false,
+                                          }))
+                                        }
+                                        className="h-full w-full object-cover object-top"
+                                      />
+                                    ) : (
+                                      <div className="flex h-full w-full flex-col items-center justify-center gap-1 px-2 text-center text-[11px] font-semibold text-slate-400">
+                                        <ImagePlus className="h-5 w-5" aria-hidden="true" />
+                                        <span>
+                                          {brokenPreviewIds[proj.id]
+                                            ? 'Image failed to load'
+                                            : 'No image yet'}
+                                        </span>
+                                      </div>
+                                    )}
+                                  </div>
+
+                                  <div className="flex-1 min-w-0 space-y-2.5">
+                                    <div className="flex flex-wrap items-center gap-2">
+                                      <label
+                                        className={`inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-bold transition-colors ${
+                                          uploadingProjectId === proj.id
+                                            ? 'bg-slate-200 text-slate-600 cursor-wait'
+                                            : 'bg-[#E21B70] text-white hover:bg-[#C4145F] cursor-pointer'
+                                        }`}
+                                      >
+                                        {uploadingProjectId === proj.id ? (
+                                          <>
+                                            <Loader2
+                                              className="h-3.5 w-3.5 animate-spin"
+                                              aria-hidden="true"
+                                            />
+                                            <span>Uploading...</span>
+                                          </>
+                                        ) : (
+                                          <>
+                                            <Upload className="h-3.5 w-3.5" aria-hidden="true" />
+                                            <span>Upload Image</span>
+                                          </>
+                                        )}
+                                        <input
+                                          type="file"
+                                          accept="image/png,image/jpeg,image/webp,image/gif"
+                                          data-testid={`project-image-upload-${proj.id}`}
+                                          disabled={uploadingProjectId === proj.id}
+                                          onChange={(e) => {
+                                            const picked = e.target.files?.[0];
+                                            e.currentTarget.value = '';
+                                            void handleUploadProjectImage(proj.id, picked);
+                                          }}
+                                          className="sr-only"
+                                        />
+                                      </label>
+
+                                      <select
+                                        value=""
+                                        aria-label="Select preset mockup"
+                                        onChange={(e) => {
+                                          if (!e.target.value) return;
+                                          setDraft((p) => ({
+                                            ...p,
+                                            projects: upsertArrayItem(p.projects, {
+                                              ...proj,
+                                              imageUrl: e.target.value,
+                                            }),
+                                          }));
+                                          setBrokenPreviewIds((prev) => ({
+                                            ...prev,
+                                            [proj.id]: false,
+                                          }));
+                                          setImageNoticeByProject((prev) => ({
+                                            ...prev,
+                                            [proj.id]: {
+                                              type: 'success',
+                                              text: 'Preset mockup applied. Click Save Changes to publish.',
+                                            },
+                                          }));
+                                        }}
+                                        className="rounded-md border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-700"
+                                      >
+                                        <option value="">Or pick preset mockup...</option>
+                                        {PROJECT_IMAGE_PRESETS.map((preset) => (
+                                          <option key={preset.value} value={preset.value}>
+                                            {preset.label}
+                                          </option>
+                                        ))}
+                                      </select>
+
+                                      {proj.imageUrl && (
+                                        <button
+                                          type="button"
+                                          onClick={() => {
+                                            setDraft((p) => ({
+                                              ...p,
+                                              projects: upsertArrayItem(p.projects, {
+                                                ...proj,
+                                                imageUrl: null,
+                                              }),
+                                            }));
+                                            setBrokenPreviewIds((prev) => ({
+                                              ...prev,
+                                              [proj.id]: false,
+                                            }));
+                                            setImageNoticeByProject((prev) => {
+                                              const next = { ...prev };
+                                              delete next[proj.id];
+                                              return next;
+                                            });
+                                          }}
+                                          className="inline-flex items-center gap-1 rounded-md border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-600 hover:border-rose-300 hover:bg-rose-50 hover:text-rose-700"
+                                        >
+                                          <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                                          <span>Remove</span>
+                                        </button>
+                                      )}
+                                    </div>
+
+                                    <div>
+                                      <label className="block text-[11px] font-bold text-slate-700 mb-1">
+                                        Or Paste Image URL / Google Drive / Dropbox Link
+                                      </label>
+                                      <input
+                                        type="text"
+                                        data-testid={`project-image-url-${proj.id}`}
+                                        value={proj.imageUrl ?? ''}
+                                        onChange={(e) => {
+                                          const rawVal = e.target.value;
+                                          setBrokenPreviewIds((prev) => ({
+                                            ...prev,
+                                            [proj.id]: false,
+                                          }));
+                                          setDraft((p) => ({
+                                            ...p,
+                                            projects: upsertArrayItem(p.projects, {
+                                              ...proj,
+                                              imageUrl: rawVal || null,
+                                            }),
+                                          }));
+                                        }}
+                                        onBlur={(e) => {
+                                          const rawVal = e.target.value.trim();
+                                          if (!rawVal) return;
+                                          const normalized = normalizePortfolioImageUrl(rawVal);
+                                          if (!normalized) {
+                                            setImageNoticeByProject((prev) => ({
+                                              ...prev,
+                                              [proj.id]: {
+                                                type: 'error',
+                                                text: 'Invalid image link. Please upload a PNG/JPG/WebP file or paste a valid https:// / Google Drive link.',
+                                              },
+                                            }));
+                                            return;
+                                          }
+                                          if (normalized !== rawVal) {
+                                            setDraft((p) => ({
+                                              ...p,
+                                              projects: upsertArrayItem(p.projects, {
+                                                ...proj,
+                                                imageUrl: normalized,
+                                              }),
+                                            }));
+                                            setBrokenPreviewIds((prev) => ({
+                                              ...prev,
+                                              [proj.id]: false,
+                                            }));
+                                            setImageNoticeByProject((prev) => ({
+                                              ...prev,
+                                              [proj.id]: {
+                                                type: 'success',
+                                                text: 'Link converted automatically to a direct image URL.',
+                                              },
+                                            }));
+                                          } else {
+                                            setImageNoticeByProject((prev) => {
+                                              const next = { ...prev };
+                                              delete next[proj.id];
+                                              return next;
+                                            });
+                                          }
+                                        }}
+                                        placeholder="https://... or Google Drive share link"
+                                        className="w-full rounded border border-slate-300 bg-white px-3 py-1.5 text-xs font-mono"
+                                      />
+                                    </div>
+
+                                    {imageNoticeByProject[proj.id] ? (
+                                      <p
+                                        className={`text-[11px] font-medium ${
+                                          imageNoticeByProject[proj.id].type === 'error'
+                                            ? 'text-rose-600'
+                                            : 'text-emerald-700'
+                                        }`}
+                                      >
+                                        {imageNoticeByProject[proj.id].text}
+                                      </p>
+                                    ) : brokenPreviewIds[proj.id] ? (
+                                      <p className="text-[11px] font-medium text-rose-600">
+                                        Could not load this image link. Make sure Google Drive sharing is set to &ldquo;Anyone with the link&rdquo;, or click Upload Image above.
+                                      </p>
+                                    ) : (
+                                      <p className="text-[11px] text-slate-500">
+                                        Supports PNG, JPG, WebP, or GIF (auto-compressed for fast loading).
+                                      </p>
+                                    )}
+                                  </div>
                                 </div>
                               </div>
 
