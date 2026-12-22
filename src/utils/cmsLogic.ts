@@ -375,19 +375,44 @@ export function mergeWithDefaultCmsConfig(raw: unknown): PortfolioCmsConfig {
 
   const resolvedHeroFiverrUrl = normalizeFiverrUrl(rawHero.fiverrUrl, defaults.hero.fiverrUrl);
 
+  const LEGACY_HERO_BIO =
+    "Hi, I am Rakib, an expert in designing WordPress websites using Elementor Pro. I specialize in creating responsive, fast, SEO-optimized websites, including business websites, ecommerce sites, and more. I can also convert PSD, Figma, or web pages/themes to WordPress sites. Let's work together to boost your business!";
+  const LEGACY_HERO_ROLES =
+    'Website Designer|WordPress Developer|Elementor Expert|WooCommerce Builder';
+  const LEGACY_ABOUT_P2 =
+    "Whether you need a custom WooCommerce storefront with Stripe & PayPal payments, a conversion-focused sales funnel, or Core Web Vitals speed optimization, every build is structured so your team can update pages effortlessly. Let's work together to boost your business.";
+
+  const rawRoles =
+    Array.isArray(data.hero?.roles) && data.hero.roles.length > 0
+      ? data.hero.roles.filter((r): r is string => typeof r === 'string' && r.trim().length > 0).slice(0, 10)
+      : defaults.hero.roles;
+  const resolvedRoles =
+    rawRoles.join('|') === LEGACY_HERO_ROLES ? defaults.hero.roles : rawRoles;
+
+  const resolvedBio =
+    typeof rawHero.bio === 'string' && rawHero.bio.trim() === LEGACY_HERO_BIO
+      ? defaults.hero.bio
+      : rawHero.bio ?? defaults.hero.bio;
+
+  const rawAbout: Partial<PortfolioCmsConfig['about']> =
+    data.about && typeof data.about === 'object' ? data.about : {};
+  const resolvedAboutP2 =
+    typeof rawAbout.paragraph2 === 'string' && rawAbout.paragraph2.trim() === LEGACY_ABOUT_P2
+      ? defaults.about.paragraph2
+      : rawAbout.paragraph2 ?? defaults.about.paragraph2;
+
   return {
     hero: {
       ...defaults.hero,
       ...rawHero,
+      bio: resolvedBio,
       fiverrUrl: resolvedHeroFiverrUrl,
-      roles:
-        Array.isArray(data.hero?.roles) && data.hero.roles.length > 0
-          ? data.hero.roles.filter((r): r is string => typeof r === 'string' && r.trim().length > 0).slice(0, 10)
-          : defaults.hero.roles,
+      roles: resolvedRoles,
     },
     about: {
       ...defaults.about,
-      ...(data.about && typeof data.about === 'object' ? data.about : {}),
+      ...rawAbout,
+      paragraph2: resolvedAboutP2,
     },
     contactInfo: {
       ...defaults.contactInfo,
@@ -451,10 +476,18 @@ export function mergeWithDefaultCmsConfig(raw: unknown): PortfolioCmsConfig {
       ...defaults.seo,
       ...(data.seo && typeof data.seo === 'object' ? data.seo : {}),
     },
-    services:
-      Array.isArray(data.services) && data.services.length > 0
-        ? data.services.slice(0, 20)
-        : defaults.services,
+    services: (() => {
+      if (!Array.isArray(data.services) || data.services.length === 0) {
+        return defaults.services;
+      }
+      const existing = data.services.slice(0, 20);
+      const hasCustomCode = existing.some((s) => s && s.id === 'custom-code-web');
+      const customCodeDefault = defaults.services.find((s) => s.id === 'custom-code-web');
+      if (!hasCustomCode && customCodeDefault && existing.length < 20) {
+        return [...existing, customCodeDefault];
+      }
+      return existing;
+    })(),
     skillCards:
       Array.isArray(data.skillCards) && data.skillCards.length > 0
         ? data.skillCards.slice(0, 10)

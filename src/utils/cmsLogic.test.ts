@@ -247,3 +247,29 @@ test('upgradeLegacyGigImageUrl upgrades old compressed gig images while keeping 
     '/src/assets/images/gig_restaurant_hd_1797686146136.jpg'
   );
 });
+
+test('mergeWithDefaultCmsConfig adds custom-code-web service and upgrades legacy default copy without overwriting custom text', () => {
+  const defaults = getDefaultCmsConfig();
+  const legacyServices = defaults.services.filter((s) => s.id !== 'custom-code-web');
+  const merged = mergeWithDefaultCmsConfig({
+    hero: {
+      bio: "Hi, I am Rakib, an expert in designing WordPress websites using Elementor Pro. I specialize in creating responsive, fast, SEO-optimized websites, including business websites, ecommerce sites, and more. I can also convert PSD, Figma, or web pages/themes to WordPress sites. Let's work together to boost your business!",
+      roles: ['Website Designer', 'WordPress Developer', 'Elementor Expert', 'WooCommerce Builder'],
+    },
+    about: {
+      paragraph2:
+        "Whether you need a custom WooCommerce storefront with Stripe & PayPal payments, a conversion-focused sales funnel, or Core Web Vitals speed optimization, every build is structured so your team can update pages effortlessly. Let's work together to boost your business.",
+    },
+    services: legacyServices,
+  });
+
+  assert.ok(merged.services.some((s) => s.id === 'custom-code-web'));
+  assert.ok(merged.hero.roles.includes('Custom Code Developer'));
+  assert.ok(merged.hero.bio.includes('custom-coded'));
+  assert.ok(merged.about.paragraph2.includes('custom-coded'));
+
+  const customMerged = mergeWithDefaultCmsConfig({
+    hero: { bio: 'My custom owner bio text here.' },
+  });
+  assert.equal(customMerged.hero.bio, 'My custom owner bio text here.');
+});

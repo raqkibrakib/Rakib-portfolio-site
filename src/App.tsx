@@ -8,6 +8,7 @@ import AdminDashboardModal from './components/AdminDashboardModal';
 import SidebarNav from './components/SidebarNav';
 import HeroSection from './components/HeroSection';
 import AboutSection from './components/AboutSection';
+import PromoReelSection from './components/PromoReelSection';
 import ServicesSection from './components/ServicesSection';
 import SkillsSection from './components/SkillsSection';
 import PortfolioSection from './components/PortfolioSection';
@@ -228,6 +229,7 @@ function PortfolioAppShell() {
       <main className="lg:pl-[250px]">
         <HeroSection onNavigate={handleNavigate} />
         <AboutSection onNavigate={handleNavigate} />
+        <PromoReelSection onNavigate={handleNavigate} />
         <ServicesSection
           onSelectService={handleSelectService}
           onSelectPackage={handleOrderPackage}

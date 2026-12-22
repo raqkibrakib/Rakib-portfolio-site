@@ -41,6 +41,7 @@ import {
   upsertArrayItem,
 } from '../utils/cmsLogic';
 import { uploadPortfolioImageFile } from '../utils/portfolioImageClient';
+import PromoVideoPanel from './PromoVideoPanel';
 
 type AdminTab =
   | 'hero'
@@ -52,6 +53,7 @@ type AdminTab =
   | 'reviews'
   | 'contact'
   | 'seo'
+  | 'promo'
   | 'inquiries';
 
 const ADMIN_TABS: { id: AdminTab; label: string }[] = [
@@ -64,6 +66,7 @@ const ADMIN_TABS: { id: AdminTab; label: string }[] = [
   { id: 'reviews', label: 'Reviews & KPIs' },
   { id: 'contact', label: 'Contact & Socials' },
   { id: 'seo', label: 'SEO & Meta' },
+  { id: 'promo', label: 'Promo Videos' },
   { id: 'inquiries', label: 'Inquiries Inbox' },
 ];
 
@@ -3144,6 +3147,8 @@ export default function AdminDashboardModal() {
                   )}
                 </div>
               )}
+
+              {activeTab === 'promo' && <PromoVideoPanel />}
             </div>
           </div>
         )}

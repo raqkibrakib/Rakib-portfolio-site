@@ -134,17 +134,19 @@ export default function HeroSection({ onNavigate }: HeroSectionProps) {
               </p>
             </div>
 
-            <h1 className="font-display text-4xl sm:text-5xl xl:text-[52px] font-extrabold leading-[1.15] tracking-tight text-slate-950 [text-wrap:balance]">
+            <h1 className="font-display text-4xl sm:text-5xl xl:text-[52px] font-extrabold leading-[1.15] tracking-tight text-slate-950">
               {greetingPrefix}
               <span className="text-[#E21B70]">{greetingName}</span>
               <br />
               {creativeWord}
               <br />
-              <span className="inline-flex items-center min-h-[2.2em] sm:min-h-[1.2em]">
-                <span className="edge-glitter-text">{displayedText}</span>
+              <span className="block min-h-[1.4em] leading-[1.2] text-[0.72em] sm:text-[0.72em] lg:text-[0.65em] xl:text-[0.8em] pt-[0.06em]">
+                <span className="edge-glitter-text inline pb-[0.08em]">
+                  {displayedText || '\u200B'}
+                </span>
                 <span
                   aria-hidden="true"
-                  className="animate-cursor-blink ml-1 inline-block h-[0.95em] w-[3px] bg-slate-950"
+                  className="animate-cursor-blink ml-1 inline-block h-[0.88em] w-[3px] bg-slate-950 align-[-0.08em]"
                 />
               </span>
             </h1>

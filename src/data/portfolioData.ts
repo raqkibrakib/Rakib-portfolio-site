@@ -208,6 +208,7 @@ export const NAV_ITEMS: NavItem[] = [
 export const HERO_ROLES = [
   'Website Designer',
   'WordPress Developer',
+  'Custom Code Developer',
   'Elementor Expert',
   'WooCommerce Builder',
 ];
@@ -283,6 +284,14 @@ export const SERVICES_LIST: ServiceItem[] = [
       'Scheduled backups, plugin and core updates, malware hardening, uptime monitoring, and ongoing Elementor support.',
     deliverableHint: 'Security & peace of mind',
     relatedGigId: 'gig-restaurant',
+  },
+  {
+    id: 'custom-code-web',
+    title: 'Custom Coded Website Development',
+    description:
+      'Fast, tailored websites and full-stack web apps built from scratch with HTML, CSS, JavaScript, TypeScript, React, Next.js, Node.js, Firebase & MongoDB.',
+    deliverableHint: 'Clean GitHub source code',
+    relatedGigId: 'gig-custom-coding',
   },
 ];
 
@@ -1099,6 +1108,12 @@ export const CLIENT_FAQS: FaqItem[] = [
     answer:
       'All Fiverr packages include unlimited revisions during the build, and I offer ongoing maintenance covering plugin updates, backups, security hardening, and speed checks whenever your business grows.',
   },
+  {
+    id: 'faq-custom-code',
+    question: 'Do you also build custom-coded websites (without WordPress)?',
+    answer:
+      'Yes! Alongside WordPress & Elementor Pro, I build custom-coded websites and full-stack web applications using HTML, CSS, JavaScript, TypeScript, React, Next.js, Node.js, Firebase, and MongoDB—complete with clean GitHub source code and deployment.',
+  },
 ];
 
 export const ACHIEVEMENTS: AchievementStat[] = [
@@ -1160,7 +1175,8 @@ export const FIVERR_REVIEWS: ClientReview[] = [
 export const MARQUEE_KEYWORDS = [
   'WORDPRESS',
   'ELEMENTOR',
-  'DESIGN',
+  'CUSTOM CODE',
+  'REACT & NEXT.JS',
   'WOOCOMMERCE',
   'LANDING PAGE',
   'SPEED OPTIMIZATION',

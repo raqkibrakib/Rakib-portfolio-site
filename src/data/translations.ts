@@ -312,8 +312,14 @@ export const TRANSLATIONS: Record<Language, TranslationPack> = {
       greetingPrefix: 'HI, I AM ',
       greetingName: 'RAKIB!',
       creativeWord: 'CREATIVE',
-      roles: ['Website Designer', 'WordPress Developer', 'Elementor Expert', 'WooCommerce Builder'],
-      bio: "Hi, I am Rakib, an expert in designing WordPress websites using Elementor Pro. I specialize in creating responsive, fast, SEO-optimized websites, including business websites, ecommerce sites, and more. I can also convert PSD, Figma, or web pages/themes to WordPress sites. Let's work together to boost your business!",
+      roles: [
+        'Website Designer',
+        'WordPress Developer',
+        'Custom Code Developer',
+        'Elementor Expert',
+        'WooCommerce Builder',
+      ],
+      bio: "Hi, I am Rakib. I build responsive, fast, SEO-optimized WordPress & Elementor Pro websites as well as custom-coded websites and web apps using HTML, CSS, JavaScript, React, Next.js, Node.js, and Firebase/MongoDB. Let's work together to boost your business!",
       hireCta: 'Hire Me on Fiverr',
       portfolioCta: 'View Portfolio',
       estimateCta: 'Free Scope Estimate',
@@ -331,7 +337,7 @@ export const TRANSLATIONS: Record<Language, TranslationPack> = {
       paragraph1:
         'I am Rakib, an expert in designing WordPress websites using Elementor Pro. I specialize in creating responsive, fast, SEO-optimized websites, including business websites, landing pages, e-commerce sites, restaurant sites, and more. I can also convert PSD, Figma, or web pages/themes cleanly into WordPress sites.',
       paragraph2:
-        "Whether you need a custom WooCommerce storefront with Stripe & PayPal payments, a conversion-focused sales funnel, or Core Web Vitals speed optimization, every build is structured so your team can update pages effortlessly. Let's work together to boost your business.",
+        "Whether you need a custom WooCommerce storefront with Stripe & PayPal payments, a Figma-to-WordPress conversion, or a custom-coded React, Next.js & Node.js web application from scratch, every build is fast, clean, and easy to manage. Let's work together to boost your business.",
       yearsLabel: 'Experience',
       websitesLabel: 'Websites Built',
       ratingLabel: 'Fiverr Rating',
@@ -351,14 +357,14 @@ export const TRANSLATIONS: Record<Language, TranslationPack> = {
         mobile: '390px · Mobile View',
       },
       speedBadge: '97 PageSpeed',
-      techSummary: 'WordPress · Elementor Pro · WooCommerce · Figma to WP · Yoast SEO',
+      techSummary: 'WordPress · Elementor Pro · WooCommerce · React · Next.js · Node.js',
     },
     services: {
       kicker: 'MY SERVICE',
       heading: 'Precision and Passion in Website Design: Your Vision, Our Expertise',
       offerTitle: 'Services I Offer :',
       offerSubtitle: 'Select any service below to request a tailored quote or preview matching packages.',
-      countLabel: '8 Core WordPress Services',
+      countLabel: '9 WP & Custom Code Services',
       requestQuote: 'Request Quote',
       packagesKicker: 'SERVICE PACKAGES & PRICING',
       packagesHeading: 'Basic, Standard & Premium Website Packages',
@@ -432,6 +438,12 @@ export const TRANSLATIONS: Record<Language, TranslationPack> = {
           description:
             'Scheduled backups, plugin and core updates, malware hardening, uptime monitoring, and ongoing Elementor support.',
           deliverableHint: 'Security & peace of mind',
+        },
+        'custom-code-web': {
+          title: 'Custom Coded Website Development',
+          description:
+            'Modern, ultra-fast websites and full-stack web apps built from scratch with HTML, CSS, JavaScript, TypeScript, React, Next.js, Node.js, Firebase & MongoDB.',
+          deliverableHint: 'Clean GitHub source code',
         },
       },
     },
@@ -685,6 +697,11 @@ export const TRANSLATIONS: Record<Language, TranslationPack> = {
           answer:
             'All Fiverr packages include unlimited revisions during the build, and I offer ongoing maintenance covering plugin updates, backups, security hardening, and speed checks whenever your business grows.',
         },
+        'faq-custom-code': {
+          question: 'Do you also build custom-coded websites (without WordPress)?',
+          answer:
+            'Yes! Alongside WordPress & Elementor Pro, I build custom-coded websites and full-stack web applications using HTML, CSS, JavaScript, TypeScript, React, Next.js, Node.js, Firebase, and MongoDB—complete with clean GitHub source code and deployment.',
+        },
       },
     },
     process: {
@@ -847,8 +864,14 @@ export const TRANSLATIONS: Record<Language, TranslationPack> = {
       greetingPrefix: 'হ্যালো, আমি ',
       greetingName: 'রাকিব!',
       creativeWord: 'ক্রিয়েটিভ',
-      roles: ['ওয়েবসাইট ডিজাইনার', 'ওয়ার্ডপ্রেস ডেভেলপার', 'এলিমেন্টর এক্সপার্ট', 'উ-কমার্স বিল্ডার'],
-      bio: 'আমি রাকিব, Elementor Pro ব্যবহার করে আধুনিক ও প্রফেশনাল ওয়ার্ডপ্রেস ওয়েবসাইট ডিজাইনে বিশেষজ্ঞ। আমি দ্রুতগতির, রেসপনসিভ এবং SEO-অপ্টিমাইজড বিজনেস ওয়েবসাইট, ল্যান্ডিং পেজ, ই-কমার্স ও রেস্টুরেন্ট সাইট তৈরি করি। পাশাপাশি PSD বা Figma ডিজাইন থেকে নিখুঁত ওয়ার্ডপ্রেস ওয়েবসাইট রূপান্তর করি। আপনার ব্যবসার প্রসারে চলুন একসাথে কাজ করি!',
+      roles: [
+        'ওয়েবসাইট ডিজাইনার',
+        'ওয়ার্ডপ্রেস ডেভেলপার',
+        'কাস্টম কোড ডেভেলপার',
+        'এলিমেন্টর এক্সপার্ট',
+        'উ-কমার্স বিল্ডার',
+      ],
+      bio: 'আমি রাকিব। Elementor Pro ও ওয়ার্ডপ্রেস ওয়েবসাইটের পাশাপাশি আমি HTML, CSS, JavaScript, React, Next.js, Node.js এবং Firebase/MongoDB দিয়ে দ্রুতগতির কাস্টম কোডিং ওয়েবসাইট ও ওয়েব অ্যাপও তৈরি করি। আপনার ব্যবসার প্রসারে চলুন একসাথে কাজ করি!',
       hireCta: 'Fiverr-এ অর্ডার করুন',
       portfolioCta: 'পোর্টফোলিও দেখুন',
       estimateCta: 'বাজেট হিসাব করুন',
@@ -866,7 +889,7 @@ export const TRANSLATIONS: Record<Language, TranslationPack> = {
       paragraph1:
         'আমি রাকিব হোসেন, Elementor Pro দিয়ে আধুনিক ও কনভার্শন-ফোকাসড ওয়ার্ডপ্রেস ওয়েবসাইট ডিজাইনে দক্ষ। দেশি ও আন্তর্জাতিক ব্যবসার জন্য রেসপনসিভ, দ্রুতগতির এবং SEO-বান্ধব বিজনেস সাইট, ল্যান্ডিং পেজ, উ-কমার্স স্টোর এবং রেস্টুরেন্ট ওয়েবসাইট তৈরি করি।',
       paragraph2:
-        'Stripe ও PayPal পেমেন্ট গেটওয়েসহ পূর্ণাঙ্গ WooCommerce স্টোর, Figma থেকে ওয়ার্ডপ্রেস কনভার্শন অথবা Core Web Vitals স্পিড অপ্টিমাইজেশন—প্রতিটি প্রজেক্ট এমনভাবে তৈরি করি যেন আপনি কোড ছাড়াই সহজেই কনটেন্ট আপডেট করতে পারেন।',
+        'Stripe ও PayPal পেমেন্ট গেটওয়েসহ পূর্ণাঙ্গ WooCommerce স্টোর, Figma থেকে ওয়ার্ডপ্রেস কনভার্শন অথবা স্ক্র্যাচ থেকে React, Next.js ও Node.js দিয়ে কাস্টম কোডেড ওয়েবসাইট ও ফুল-স্ট্যাক ওয়েব অ্যাপ—সব ধরনের কাজই দ্রুত, ক্লিন ও সহজে পরিচালনাযোগ্যভাবে তৈরি করি।',
       yearsLabel: 'অভিজ্ঞতা',
       websitesLabel: 'সম্পন্ন ওয়েবসাইট',
       ratingLabel: 'Fiverr রেটিং',
@@ -886,14 +909,14 @@ export const TRANSLATIONS: Record<Language, TranslationPack> = {
         mobile: '390px · মোবাইল ভিউ',
       },
       speedBadge: '৯৭ পেজস্পিড',
-      techSummary: 'ওয়ার্ডপ্রেস · Elementor Pro · WooCommerce · Figma থেকে WP · Yoast SEO',
+      techSummary: 'ওয়ার্ডপ্রেস · Elementor Pro · WooCommerce · React · Next.js · Node.js',
     },
     services: {
       kicker: 'আমার সেবাসমূহ',
       heading: 'নিখুঁত ও মানসম্মত ওয়েব ডিজাইন: আপনার স্বপ্ন, আমার দক্ষতা',
       offerTitle: 'আমি যে সেবাসমূহ প্রদান করি :',
       offerSubtitle: 'কোটেশন পেতে বা প্যাকেজ দেখতে নিচের যেকোনো সেবা নির্বাচন করুন।',
-      countLabel: '৮টি মূল ওয়ার্ডপ্রেস সেবা',
+      countLabel: '৯টি ওয়ার্ডপ্রেস ও কাস্টম কোডিং সেবা',
       requestQuote: 'কোটেশন চান',
       packagesKicker: 'সার্ভিস প্যাকেজ ও মূল্য তালিকা',
       packagesHeading: 'বেসিক, স্ট্যান্ডার্ড ও প্রিমিয়াম ওয়েবসাইট প্যাকেজ',
@@ -967,6 +990,12 @@ export const TRANSLATIONS: Record<Language, TranslationPack> = {
           description:
             'নিয়মিত ব্যাকআপ, প্লাগইন আপডেট, সিকিউরিটি হার্ডেনিং এবং চলমান Elementor টেকনিক্যাল সাপোর্ট।',
           deliverableHint: 'নিরাপত্তা ও নিশ্চিন্ত পরিচালনা',
+        },
+        'custom-code-web': {
+          title: 'কাস্টম কোডিং ওয়েবসাইট ডেভেলপমেন্ট',
+          description:
+            'HTML, CSS, JavaScript, TypeScript, React, Next.js, Node.js, Firebase ও MongoDB দিয়ে স্ক্র্যাচ থেকে দ্রুতগতির কাস্টম ওয়েবসাইট ও ফুল-স্ট্যাক ওয়েব অ্যাপ তৈরি।',
+          deliverableHint: 'ক্লিন সোর্স কোড ও ডিপ্লয়মেন্ট',
         },
       },
     },
@@ -1219,6 +1248,11 @@ export const TRANSLATIONS: Record<Language, TranslationPack> = {
           question: 'কাজ শেষে রিভিশন ও ওয়েবসাইট মেইনটেন্যান্স সাপোর্ট কি পাওয়া যাবে?',
           answer:
             'আমার প্রতিটি Fiverr প্যাকেজে কাজ চলাকালীন আনলিমিটেড রিভিশন থাকে এবং ডেলিভারির পরও প্লাগইন আপডেট, ব্যাকআপ ও স্পিড অপ্টিমাইজেশন সাপোর্ট পাবেন।',
+        },
+        'faq-custom-code': {
+          question: 'আপনি কি ওয়ার্ডপ্রেস ছাড়া কাস্টম কোডিং ওয়েবসাইটও তৈরি করেন?',
+          answer:
+            'জ্বি! ওয়ার্ডপ্রেস ও Elementor Pro-এর পাশাপাশি আমি HTML, CSS, JavaScript, TypeScript, React, Next.js, Node.js, Firebase ও MongoDB দিয়ে সম্পূর্ণ কাস্টম কোডেড ওয়েবসাইট ও ফুল-স্ট্যাক ওয়েব অ্যাপ তৈরি করি—ক্লিন GitHub সোর্স কোড ও লাইভ ডিপ্লয়মেন্টসহ।',
         },
       },
     },

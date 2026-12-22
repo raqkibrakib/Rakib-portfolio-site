@@ -208,7 +208,7 @@ export default function ServicesSection({
                     <div
                       role="tablist"
                       aria-label="WordPress and web design services"
-                      className="grid grid-cols-2 lg:grid-cols-4 gap-2"
+                      className="grid grid-cols-2 lg:grid-cols-3 gap-2"
                     >
                       {config.services.map((service, index) => {
                         const isActive = service.id === activeService.id;
