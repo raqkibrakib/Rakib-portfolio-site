@@ -42,6 +42,7 @@ import {
 } from '../utils/cmsLogic';
 import { uploadPortfolioImageFile } from '../utils/portfolioImageClient';
 import PromoVideoPanel from './PromoVideoPanel';
+import BulkEmailPanel from './BulkEmailPanel';
 
 type AdminTab =
   | 'hero'
@@ -54,7 +55,8 @@ type AdminTab =
   | 'contact'
   | 'seo'
   | 'promo'
-  | 'inquiries';
+  | 'inquiries'
+  | 'bulk-email';
 
 const ADMIN_TABS: { id: AdminTab; label: string }[] = [
   { id: 'hero', label: 'Hero & CTA' },
@@ -68,6 +70,7 @@ const ADMIN_TABS: { id: AdminTab; label: string }[] = [
   { id: 'seo', label: 'SEO & Meta' },
   { id: 'promo', label: 'Promo Videos' },
   { id: 'inquiries', label: 'Inquiries Inbox' },
+  { id: 'bulk-email', label: 'Bulk Email' },
 ];
 
 const PROJECT_CATEGORIES: Exclude<PortfolioCategory, 'All'>[] = [
@@ -158,6 +161,7 @@ export default function AdminDashboardModal() {
     Record<string, { type: 'success' | 'error'; text: string }>
   >({});
   const [brokenPreviewIds, setBrokenPreviewIds] = useState<Record<string, boolean>>({});
+  const [bulkImportFilter, setBulkImportFilter] = useState<'all' | 'new' | null>(null);
 
   useEffect(() => {
     if (adminOpen) {
@@ -465,7 +469,8 @@ export default function AdminDashboardModal() {
                   {OWNER_ADMIN_EMAIL}
                 </span>
                 ) to edit hero copy, coding &amp; WordPress skills, services, projects, Fiverr gig
-                pricing, testimonials, contact links, and read client inquiries.
+                pricing, testimonials, contact links, read client inquiries, and send bulk client
+                emails.
               </p>
             </div>
 
@@ -2939,7 +2944,18 @@ export default function AdminDashboardModal() {
                     <h3 className="font-display text-base font-bold text-slate-950">
                       Client Project Inquiries ({inquiries.length})
                     </h3>
-                    <div className="flex items-center gap-2">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setBulkImportFilter('all');
+                          setActiveTab('bulk-email');
+                        }}
+                        className="inline-flex items-center gap-1.5 rounded-md bg-[#0f172a] px-3 py-1.5 text-xs font-semibold text-[#ffffff] hover:bg-[#E21B70] transition-colors cursor-pointer"
+                      >
+                        <Mail className="h-3.5 w-3.5" aria-hidden="true" />
+                        <span>Bulk Email Clients</span>
+                      </button>
                       <button
                         type="button"
                         disabled={testingEmail}
@@ -3149,6 +3165,13 @@ export default function AdminDashboardModal() {
               )}
 
               {activeTab === 'promo' && <PromoVideoPanel />}
+
+              {activeTab === 'bulk-email' && (
+                <BulkEmailPanel
+                  initialImportFilter={bulkImportFilter}
+                  onConsumeImportFilter={() => setBulkImportFilter(null)}
+                />
+              )}
             </div>
           </div>
         )}

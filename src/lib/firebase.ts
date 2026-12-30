@@ -14,6 +14,8 @@ export const PORTFOLIO_CONFIG_COLLECTION = 'portfolio_config';
 export const PORTFOLIO_CONFIG_DOC_ID = 'main';
 export const INQUIRIES_COLLECTION = 'inquiries';
 export const ADMINS_COLLECTION = 'admins';
+export const EMAIL_CAMPAIGNS_COLLECTION = 'email_campaigns';
+export const EMAIL_TEMPLATES_COLLECTION = 'email_templates';
 
 export enum OperationType {
   CREATE = 'create',

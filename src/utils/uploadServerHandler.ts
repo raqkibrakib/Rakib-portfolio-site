@@ -97,7 +97,7 @@ export async function verifyAdminBearerToken(authHeader: string | undefined): Pr
   error?: string;
 }> {
   if (!authHeader || !authHeader.startsWith('Bearer ')) {
-    return { ok: false, error: 'Admin sign-in is required to upload images.' };
+    return { ok: false, error: 'Admin sign-in is required.' };
   }
   const token = authHeader.slice('Bearer '.length).trim();
   if (!token || token.length < 20) {
@@ -162,7 +162,7 @@ export async function verifyAdminBearerToken(authHeader: string | undefined): Pr
     const user = payload.users?.[0];
     const email = (user?.email || '').trim().toLowerCase();
     if (!user || !user.emailVerified || email !== OWNER_ADMIN_EMAIL.toLowerCase()) {
-      return { ok: false, error: 'Only the verified portfolio owner can upload images.' };
+      return { ok: false, error: 'Only the verified portfolio owner can perform this action.' };
     }
     return { ok: true, uid: user.localId };
   } catch {

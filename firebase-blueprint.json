@@ -157,6 +157,39 @@
         }
       },
       "required": ["email", "role", "createdAt"]
+    },
+    "EmailCampaign": {
+      "title": "EmailCampaign",
+      "description": "Admin-only record of a bulk client email campaign and per-recipient delivery outcomes.",
+      "type": "object",
+      "properties": {
+        "subject": { "type": "string", "minLength": 3, "maxLength": 180 },
+        "body": { "type": "string", "minLength": 10, "maxLength": 8000 },
+        "senderName": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "replyTo": { "type": "string", "format": "email", "minLength": 5, "maxLength": 160 },
+        "provider": { "type": "string", "minLength": 1, "maxLength": 40 },
+        "totalCount": { "type": "integer" },
+        "sentCount": { "type": "integer" },
+        "failedCount": { "type": "integer" },
+        "results": { "type": "array", "description": "Up to 50 recipient delivery status entries." },
+        "createdBy": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["subject", "body", "senderName", "replyTo", "provider", "totalCount", "sentCount", "failedCount", "results", "createdBy", "createdAt"]
+    },
+    "EmailTemplate": {
+      "title": "EmailTemplate",
+      "description": "Admin-only reusable bulk email template.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string", "minLength": 2, "maxLength": 100 },
+        "category": { "type": "string", "enum": ["Follow-Up", "Proposal", "Handover", "Promo", "Bangla", "Custom"] },
+        "subject": { "type": "string", "minLength": 3, "maxLength": 180 },
+        "body": { "type": "string", "minLength": 10, "maxLength": 8000 },
+        "createdBy": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["name", "category", "subject", "body", "createdBy", "createdAt"]
     }
   },
   "firestore": {
@@ -171,6 +204,14 @@
     "/admins/{adminId}": {
       "schema": { "$ref": "#/entities/AdminUser" },
       "description": "Admin RBAC lookup documents, readable only by self or existing admin."
+    },
+    "/email_campaigns/{campaignId}": {
+      "schema": { "$ref": "#/entities/EmailCampaign" },
+      "description": "Admin-only bulk email campaign logs containing client recipients and delivery results."
+    },
+    "/email_templates/{templateId}": {
+      "schema": { "$ref": "#/entities/EmailTemplate" },
+      "description": "Admin-only saved reusable bulk email templates."
     }
   }
 }

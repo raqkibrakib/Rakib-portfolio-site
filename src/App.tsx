@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { AnimatePresence, MotionConfig, motion } from 'motion/react';
 import { ArrowUp } from 'lucide-react';
 import { LanguageProvider, useLanguage } from './context/LanguageContext';
+import { ThemeProvider } from './context/ThemeContext';
 import { CmsProvider, useCms } from './context/CmsContext';
 import ErrorBoundary from './components/ErrorBoundary';
 import AdminDashboardModal from './components/AdminDashboardModal';
@@ -13,10 +14,13 @@ import ServicesSection from './components/ServicesSection';
 import SkillsSection from './components/SkillsSection';
 import PortfolioSection from './components/PortfolioSection';
 import InteractiveFeaturesSection from './components/InteractiveFeaturesSection';
+import AwesomeShowcaseSection from './components/AwesomeShowcaseSection';
 import ClientProcessSection from './components/ClientProcessSection';
 import TestimonialsSection from './components/TestimonialsSection';
 import ContactSection from './components/ContactSection';
 import Footer from './components/Footer';
+import CommandPalette from './components/CommandPalette';
+import FloatingQuickActions from './components/FloatingQuickActions';
 import ProjectModal from './components/ProjectModal';
 import PackageOrderModal, { PackageOrderDraft } from './components/PackageOrderModal';
 import {
@@ -64,6 +68,28 @@ function PortfolioAppShell() {
   const [packageOrderDraft, setPackageOrderDraft] = useState<PackageOrderDraft | null>(null);
   const [scrollProgress, setScrollProgress] = useState<number>(0);
   const [showBackToTop, setShowBackToTop] = useState<boolean>(false);
+  const [paletteOpen, setPaletteOpen] = useState<boolean>(false);
+
+  useEffect(() => {
+    const onShortcut = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        setPaletteOpen((prev) => !prev);
+      }
+    };
+    window.addEventListener('keydown', onShortcut);
+    return () => window.removeEventListener('keydown', onShortcut);
+  }, []);
+
+  useEffect(() => {
+    const onPointerMove = (e: PointerEvent) => {
+      if (e.pointerType !== 'mouse') return;
+      document.documentElement.style.setProperty('--mx', `${e.clientX}px`);
+      document.documentElement.style.setProperty('--my', `${e.clientY}px`);
+    };
+    window.addEventListener('pointermove', onPointerMove, { passive: true });
+    return () => window.removeEventListener('pointermove', onPointerMove);
+  }, []);
 
   useEffect(() => {
     const origin = window.location.origin;
@@ -224,7 +250,14 @@ function PortfolioAppShell() {
         />
       </div>
 
-      <SidebarNav activeSection={activeSection} onNavigate={handleNavigate} />
+      {/* Subtle ambient mouse-tracking spotlight (desktop only) */}
+      <div aria-hidden="true" className="pointer-spotlight hidden lg:block" />
+
+      <SidebarNav
+        activeSection={activeSection}
+        onNavigate={handleNavigate}
+        onOpenSearch={() => setPaletteOpen(true)}
+      />
 
       <main className="lg:pl-[250px]">
         <HeroSection onNavigate={handleNavigate} />
@@ -240,6 +273,7 @@ function PortfolioAppShell() {
           onInquireGig={handleOrderPackage}
         />
         <InteractiveFeaturesSection onApplyEstimate={handleApplyEstimate} />
+        <AwesomeShowcaseSection onApplyBlueprint={handleApplyEstimate} />
         <ClientProcessSection onNavigate={handleNavigate} />
         <TestimonialsSection />
         <ContactSection
@@ -264,7 +298,7 @@ function PortfolioAppShell() {
             transition={{ duration: 0.2, ease: [0.16, 1, 0.3, 1] }}
             onClick={() => handleNavigate('home')}
             aria-label={t.backToTop}
-            className="fixed bottom-6 right-6 z-40 inline-flex h-11 w-11 items-center justify-center rounded-full border border-[#E21B70]/60 bg-white text-[#E21B70] shadow-lg hover:bg-[#E21B70] hover:text-white transition-colors"
+            className="fixed bottom-[76px] right-6 z-40 inline-flex h-11 w-11 items-center justify-center rounded-full border border-[#E21B70]/60 bg-white text-[#E21B70] shadow-lg hover:bg-[#E21B70] hover:text-white transition-colors"
           >
             <ArrowUp className="h-5 w-5" aria-hidden="true" />
           </motion.button>
@@ -282,6 +316,21 @@ function PortfolioAppShell() {
         onClose={() => setPackageOrderDraft(null)}
       />
 
+      <FloatingQuickActions
+        onOpenSearch={() => setPaletteOpen(true)}
+        onNavigate={handleNavigate}
+        onApplyInquiry={(serviceTitle, budgetLabel, summaryText) =>
+          handleApplyEstimate(serviceTitle, budgetLabel, summaryText, null)
+        }
+      />
+
+      <CommandPalette
+        open={paletteOpen}
+        onClose={() => setPaletteOpen(false)}
+        onNavigate={handleNavigate}
+        onOpenProject={setSelectedProject}
+      />
+
       <AdminDashboardModal />
     </div>
   );
@@ -291,11 +340,13 @@ export default function App() {
   return (
     <ErrorBoundary>
       <MotionConfig reducedMotion="user">
-        <LanguageProvider>
-          <CmsProvider>
-            <PortfolioAppShell />
-          </CmsProvider>
-        </LanguageProvider>
+        <ThemeProvider>
+          <LanguageProvider>
+            <CmsProvider>
+              <PortfolioAppShell />
+            </CmsProvider>
+          </LanguageProvider>
+        </ThemeProvider>
       </MotionConfig>
     </ErrorBoundary>
   );

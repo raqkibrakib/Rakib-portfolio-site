@@ -213,13 +213,15 @@ export function sanitizeProviderError(err: unknown, mode?: string): string {
 async function sendViaResend(params: {
   to: string[];
   replyTo: string;
+  senderName?: string;
   subject: string;
   text: string;
   html: string;
 }): Promise<void> {
   const apiKey = process.env.RESEND_API_KEY!.trim();
+  const label = (params.senderName || 'RHportfolio Orders').replace(/["<>]/g, '').trim();
   const fromAddress =
-    process.env.EMAIL_FROM?.trim() || 'RHportfolio Orders <onboarding@resend.dev>';
+    process.env.EMAIL_FROM?.trim() || `${label} <onboarding@resend.dev>`;
 
   const response = await fetch('https://api.resend.com/emails', {
     method: 'POST',
@@ -319,11 +321,13 @@ async function postBrevoEmail(
     to: string[];
     replyTo: string;
     replyToName: string;
+    senderName?: string;
     subject: string;
     text: string;
     html: string;
   }
 ): Promise<Response> {
+  const safeSenderName = (params.senderName || 'RHportfolio Orders').replace(/["<>]/g, '').trim();
   return fetch('https://api.brevo.com/v3/smtp/email', {
     method: 'POST',
     headers: {
@@ -332,7 +336,7 @@ async function postBrevoEmail(
       Accept: 'application/json',
     },
     body: JSON.stringify({
-      sender: { name: 'RHportfolio Orders', email: senderEmail },
+      sender: { name: safeSenderName, email: senderEmail },
       to: params.to.map((email) => ({ email })),
       replyTo: { email: params.replyTo, name: params.replyToName },
       subject: params.subject,
@@ -346,6 +350,7 @@ async function sendViaBrevo(params: {
   to: string[];
   replyTo: string;
   replyToName: string;
+  senderName?: string;
   subject: string;
   text: string;
   html: string;
@@ -375,6 +380,7 @@ async function sendViaBrevo(params: {
 async function sendViaSmtp(params: {
   to: string[];
   replyTo: string;
+  senderName?: string;
   subject: string;
   text: string;
   html: string;
@@ -392,7 +398,8 @@ async function sendViaSmtp(params: {
       : rawPass;
   const configuredPort = Number(process.env.SMTP_PORT) || 465;
   const portsToTry = configuredPort === 465 ? [465, 587] : [configuredPort, 465];
-  const fromAddress = process.env.EMAIL_FROM?.trim() || `"RHportfolio Orders" <${user}>`;
+  const label = (params.senderName || 'RHportfolio Orders').replace(/["<>]/g, '').trim();
+  const fromAddress = process.env.EMAIL_FROM?.trim() || `"${label}" <${user}>`;
 
   let lastErr: unknown;
   for (const port of portsToTry) {
@@ -428,6 +435,53 @@ async function sendViaSmtp(params: {
   }
 
   throw lastErr instanceof Error ? lastErr : new Error('SMTP connection failed on all ports.');
+}
+
+export type OutboundEmailProvider = 'smtp' | 'brevo' | 'resend' | 'unconfigured';
+
+export function getOutboundEmailProvider(): OutboundEmailProvider {
+  const mode = getEmailProviderMode();
+  if (mode === 'smtp' || mode === 'brevo' || mode === 'resend') {
+    return mode;
+  }
+  if (hasSmtpCreds()) return 'smtp';
+  if (hasValidBrevoKey()) return 'brevo';
+  if (process.env.RESEND_API_KEY?.trim()) return 'resend';
+  return 'unconfigured';
+}
+
+export async function sendOutboundEmail(params: {
+  to: string[];
+  replyTo: string;
+  replyToName: string;
+  senderName: string;
+  subject: string;
+  text: string;
+  html: string;
+}): Promise<{ provider: OutboundEmailProvider }> {
+  const provider = getOutboundEmailProvider();
+  if (provider === 'unconfigured') {
+    throw new Error('No outbound email provider configured.');
+  }
+
+  if (provider === 'smtp') {
+    await sendViaSmtp(params);
+    return { provider: 'smtp' };
+  }
+  if (provider === 'brevo') {
+    try {
+      await sendViaBrevo(params);
+      return { provider: 'brevo' };
+    } catch (brevoErr) {
+      if (hasSmtpCreds()) {
+        await sendViaSmtp(params);
+        return { provider: 'smtp' };
+      }
+      throw brevoErr;
+    }
+  }
+  await sendViaResend(params);
+  return { provider: 'resend' };
 }
 
 export async function getEmailStatusSnapshot() {

@@ -9,6 +9,10 @@ import {
   processPortfolioImageUpload,
   resolveUploadedImagePath,
 } from './src/utils/uploadServerHandler.ts';
+import {
+  processBulkEmailSendRequest,
+  processBulkEmailStatusRequest,
+} from './src/utils/bulkEmailServerHandler.ts';
 
 const PORT = Number(process.env.PORT) || 3000;
 const IS_PRODUCTION = process.env.NODE_ENV === 'production';
@@ -30,6 +34,25 @@ async function createApp() {
     });
     res.status(result.statusCode).json(result.payload);
   });
+
+  app.get('/api/bulk-email/status', async (req, res) => {
+    const result = await processBulkEmailStatusRequest({
+      authHeader: req.headers.authorization,
+    });
+    res.status(result.statusCode).json(result.payload);
+  });
+
+  app.post(
+    '/api/bulk-email/send',
+    express.json({ limit: '512kb' }),
+    async (req, res) => {
+      const result = await processBulkEmailSendRequest({
+        authHeader: req.headers.authorization,
+        body: req.body,
+      });
+      res.status(result.statusCode).json(result.payload);
+    }
+  );
 
   app.post(
     '/api/uploads/portfolio-image',

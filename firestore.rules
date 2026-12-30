@@ -252,7 +252,88 @@ service cloud.firestore {
       allow list, write: if false;
     }
 
-    // 6. Startup Connection Check Document
+    // 6. Bulk Email Campaign History (Admin-only PII protection)
+    function isValidEmailCampaign(data) {
+      return data.keys().hasAll([
+          'subject',
+          'body',
+          'senderName',
+          'replyTo',
+          'provider',
+          'totalCount',
+          'sentCount',
+          'failedCount',
+          'results',
+          'createdBy',
+          'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'subject',
+          'body',
+          'senderName',
+          'replyTo',
+          'provider',
+          'totalCount',
+          'sentCount',
+          'failedCount',
+          'results',
+          'createdBy',
+          'createdAt'
+        ])
+        && isBoundedString(data.subject, 3, 180)
+        && isBoundedString(data.body, 10, 8000)
+        && isBoundedString(data.senderName, 1, 80)
+        && isBoundedString(data.replyTo, 5, 160)
+        && data.replyTo.matches('^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$')
+        && isBoundedString(data.provider, 1, 40)
+        && data.totalCount is int && data.totalCount >= 1 && data.totalCount <= 50
+        && data.sentCount is int && data.sentCount >= 0 && data.sentCount <= 50
+        && data.failedCount is int && data.failedCount >= 0 && data.failedCount <= 50
+        && data.results is list && data.results.size() >= 1 && data.results.size() <= 50
+        && isValidId(data.createdBy)
+        && data.createdBy == request.auth.uid
+        && data.createdAt is timestamp;
+    }
+
+    match /email_campaigns/{campaignId} {
+      allow read: if isAdmin();
+      allow delete: if isAdmin();
+      allow create: if isValidId(campaignId)
+        && isAdmin()
+        && isValidEmailCampaign(incoming())
+        && incoming().createdAt == request.time;
+      allow update: if false;
+    }
+
+    // 7. Reusable Bulk Email Templates (Admin-only)
+    function isValidEmailTemplate(data) {
+      return data.keys().hasAll(['name', 'category', 'subject', 'body', 'createdBy', 'createdAt'])
+        && data.keys().hasOnly(['name', 'category', 'subject', 'body', 'createdBy', 'createdAt'])
+        && isBoundedString(data.name, 2, 100)
+        && data.category in ['Follow-Up', 'Proposal', 'Handover', 'Promo', 'Bangla', 'Custom']
+        && isBoundedString(data.subject, 3, 180)
+        && isBoundedString(data.body, 10, 8000)
+        && isValidId(data.createdBy)
+        && data.createdBy == request.auth.uid
+        && data.createdAt is timestamp;
+    }
+
+    match /email_templates/{templateId} {
+      allow read: if isAdmin();
+      allow delete: if isAdmin();
+      allow create: if isValidId(templateId)
+        && isAdmin()
+        && isValidEmailTemplate(incoming())
+        && incoming().createdAt == request.time;
+      allow update: if isValidId(templateId)
+        && isAdmin()
+        && isValidEmailTemplate(incoming())
+        && incoming().createdBy == existing().createdBy
+        && incoming().createdAt == existing().createdAt
+        && incoming().diff(existing()).affectedKeys().hasOnly(['name', 'category', 'subject', 'body']);
+    }
+
+    // 8. Startup Connection Check Document
     match /test/{docId} {
       allow get: if docId == 'connection';
       allow list, write: if false;
