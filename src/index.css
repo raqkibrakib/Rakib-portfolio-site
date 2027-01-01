@@ -894,9 +894,253 @@ html.dark .pointer-spotlight {
   );
 }
 
+/* ==========================================================================
+   EXECUTIVE SIDEBAR NAVIGATION (.nav-pro-btn & .btn-admin-pro)
+   Calm, clean default rows with a razor-thin 1.5px 3-color animated laser
+   border revealed strictly on the active item and on hover/focus.
+   ========================================================================== */
+.nav-pro-btn {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  padding: 1.5px;
+  border-radius: 10px;
+  background: transparent;
+  transition: transform 180ms cubic-bezier(0.16, 1, 0.3, 1), box-shadow 220ms ease;
+}
+
+.nav-pro-btn::before {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 300px;
+  aspect-ratio: 1;
+  background: conic-gradient(
+    from 0deg,
+    transparent 0deg,
+    var(--laser-1, #ff2e93) 26deg,
+    var(--laser-1, #ff2e93) 56deg,
+    transparent 82deg,
+    transparent 124deg,
+    var(--laser-2, #a855f7) 150deg,
+    var(--laser-2, #a855f7) 178deg,
+    transparent 204deg,
+    transparent 246deg,
+    var(--laser-3, #06b6d4) 272deg,
+    var(--laser-3, #06b6d4) 300deg,
+    transparent 326deg,
+    transparent 360deg
+  );
+  opacity: 0;
+  z-index: 0;
+  pointer-events: none;
+  will-change: transform, opacity;
+  animation: laser-border-spin 3.8s linear infinite;
+  animation-delay: var(--laser-delay, 0s);
+  transition: opacity 220ms ease;
+}
+
+.nav-pro-inner {
+  position: relative;
+  z-index: 1;
+  border-radius: 8.5px;
+  background: transparent;
+  transition: background-color 200ms ease, color 200ms ease;
+}
+
+.nav-pro-icon {
+  color: #64748b;
+}
+
+.nav-pro-label {
+  color: #334155;
+}
+
+/* Hover / Focus: subtle crisp surface + laser border reveal */
+.nav-pro-btn:hover::before,
+.nav-pro-btn:focus-visible::before {
+  opacity: 0.78;
+}
+
+.nav-pro-btn:hover .nav-pro-inner,
+.nav-pro-btn:focus-visible .nav-pro-inner {
+  background: #f8fafc;
+}
+
+.nav-pro-btn:hover .nav-pro-icon,
+.nav-pro-btn:focus-visible .nav-pro-icon {
+  color: var(--nav-g1, #e21b70);
+}
+
+.nav-pro-btn:hover .nav-pro-label,
+.nav-pro-btn:focus-visible .nav-pro-label {
+  color: #0f172a;
+}
+
+/* Active Item: razor-thin 3-color laser border + tasteful tinted fill */
+.nav-pro-btn--active {
+  box-shadow: 0 4px 16px -6px var(--nav-glow, rgba(226, 27, 112, 0.28));
+}
+
+.nav-pro-btn--active::before {
+  opacity: 1;
+}
+
+.nav-pro-btn--active .nav-pro-inner {
+  background: linear-gradient(
+    90deg,
+    color-mix(in srgb, var(--nav-g1, #e21b70) 8%, #ffffff) 0%,
+    #ffffff 100%
+  );
+}
+
+.nav-pro-btn--active .nav-pro-icon {
+  color: var(--nav-g1, #e21b70);
+}
+
+.nav-pro-btn--active .nav-pro-label {
+  color: #0f172a;
+  font-weight: 600;
+}
+
+/* Bottom Admin Button: quiet hairline at rest, razor-thin laser on hover */
+.btn-admin-pro {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  padding: 1.5px;
+  border-radius: 10px;
+  background: #e2e8f0;
+  transition: background-color 200ms ease, box-shadow 220ms ease, transform 180ms ease;
+}
+
+.btn-admin-pro::before {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 300px;
+  aspect-ratio: 1;
+  background: conic-gradient(
+    from 0deg,
+    transparent 0deg,
+    #ff2e93 26deg,
+    #ff2e93 56deg,
+    transparent 82deg,
+    transparent 124deg,
+    #06b6d4 150deg,
+    #06b6d4 178deg,
+    transparent 204deg,
+    transparent 246deg,
+    #a855f7 272deg,
+    #a855f7 300deg,
+    transparent 326deg,
+    transparent 360deg
+  );
+  opacity: 0;
+  z-index: 0;
+  pointer-events: none;
+  animation: laser-border-spin 3.6s linear infinite;
+  transition: opacity 220ms ease;
+}
+
+.btn-admin-pro-inner {
+  position: relative;
+  z-index: 1;
+  border-radius: 8.5px;
+  background: #f8fafc;
+  color: #334155;
+  transition: background-color 200ms ease, color 200ms ease;
+}
+
+.btn-admin-pro:hover::before,
+.btn-admin-pro:focus-visible::before {
+  opacity: 1;
+}
+
+.btn-admin-pro:hover .btn-admin-pro-inner,
+.btn-admin-pro:focus-visible .btn-admin-pro-inner {
+  background: #ffffff;
+  color: #0f172a;
+}
+
+.btn-admin-pro:hover {
+  box-shadow: 0 6px 18px -6px rgba(139, 92, 246, 0.28);
+}
+
+/* Dark mode overrides for refined executive sidebar */
+html.dark aside {
+  background-color: #090d16 !important;
+  border-color: rgba(148, 163, 184, 0.14) !important;
+}
+
+html.dark .sidebar-utility-btn {
+  background-color: rgba(15, 23, 42, 0.85);
+  border-color: rgba(148, 163, 184, 0.18);
+  color: #cbd5e1;
+}
+
+html.dark .sidebar-utility-btn:hover {
+  background-color: #131c31;
+  border-color: rgba(148, 163, 184, 0.34);
+  color: #f8fafc;
+}
+
+html.dark .nav-pro-icon {
+  color: #64748b;
+}
+
+html.dark .nav-pro-label {
+  color: #94a3b8;
+}
+
+html.dark .nav-pro-btn:hover .nav-pro-inner,
+html.dark .nav-pro-btn:focus-visible .nav-pro-inner {
+  background: #0f172a;
+}
+
+html.dark .nav-pro-btn:hover .nav-pro-label,
+html.dark .nav-pro-btn:focus-visible .nav-pro-label {
+  color: #f8fafc;
+}
+
+html.dark .nav-pro-btn--active {
+  box-shadow: 0 6px 20px -6px var(--nav-glow, rgba(226, 27, 112, 0.42));
+}
+
+html.dark .nav-pro-btn--active .nav-pro-inner {
+  background: linear-gradient(
+    90deg,
+    color-mix(in srgb, var(--nav-g1, #e21b70) 18%, #0f172a) 0%,
+    #0f172a 100%
+  );
+}
+
+html.dark .nav-pro-btn--active .nav-pro-label {
+  color: #ffffff;
+}
+
+html.dark .btn-admin-pro {
+  background: rgba(148, 163, 184, 0.2);
+}
+
+html.dark .btn-admin-pro-inner {
+  background: #0f172a;
+  color: #cbd5e1;
+}
+
+html.dark .btn-admin-pro:hover .btn-admin-pro-inner,
+html.dark .btn-admin-pro:focus-visible .btn-admin-pro-inner {
+  background: #131c31;
+  color: #ffffff;
+}
+
 /* Respect reduced motion for laser borders */
 @media (prefers-reduced-motion: reduce) {
   .nav-color-btn::before,
+  .nav-pro-btn::before,
+  .btn-admin-pro::before,
   .btn-admin-glow::before,
   .theme-toggle-btn::before {
     animation: none;
